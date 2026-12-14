@@ -13,7 +13,10 @@ export default async function LayoutAutenticado({
     { href: "/", texto: "Início" },
     { href: "/propriedades", texto: "Propriedades" },
     ...(perfil?.papel === "admin"
-      ? [{ href: "/usuarios", texto: "Usuários" }]
+      ? [
+          { href: "/questionarios", texto: "Questionários" },
+          { href: "/usuarios", texto: "Usuários" },
+        ]
       : []),
   ];
 

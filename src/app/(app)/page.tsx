@@ -28,6 +28,18 @@ export default async function Inicio() {
 
         {admin && (
           <Link
+            href="/questionarios"
+            className="rounded-2xl border border-line bg-white p-6 hover:border-brand-600"
+          >
+            <h2 className="text-xl font-semibold">Questionários</h2>
+            <p className="mt-2 text-lg text-ink-soft">
+              Ver e testar os questionários aplicados nas visitas.
+            </p>
+          </Link>
+        )}
+
+        {admin && (
+          <Link
             href="/usuarios"
             className="rounded-2xl border border-line bg-white p-6 hover:border-brand-600"
           >
