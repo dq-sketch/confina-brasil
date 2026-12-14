@@ -6,6 +6,12 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { UFS } from "@/lib/ufs";
 import type { Propriedade, PropriedadeEditavel } from "@/lib/tipos";
+import {
+  formatarCoordenada,
+  lerCoordenada,
+  linkDoMapa,
+  validarLocalizacao,
+} from "@/lib/localizacao";
 
 const CAMPO =
   "min-h-14 rounded-xl border border-line bg-white px-4 text-lg font-normal focus:border-brand-600 focus:outline-2 focus:outline-brand-600 disabled:bg-surface disabled:text-ink-soft";
@@ -21,6 +27,8 @@ function valoresIniciais(p?: Propriedade): Valores {
     email: p?.email ?? "",
     cidade: p?.cidade ?? "",
     uf: p?.uf ?? "",
+    latitude: p?.latitude != null ? String(p.latitude) : "",
+    longitude: p?.longitude != null ? String(p.longitude) : "",
     observacoes: p?.observacoes ?? "",
   };
 }
@@ -36,6 +44,8 @@ function paraBanco(v: Valores): PropriedadeEditavel {
     email: limpo(v.email),
     cidade: limpo(v.cidade),
     uf: limpo(v.uf),
+    latitude: lerCoordenada(v.latitude),
+    longitude: lerCoordenada(v.longitude),
     observacoes: limpo(v.observacoes),
   };
 }
@@ -50,6 +60,7 @@ export function FormularioPropriedade({
   const router = useRouter();
   const [valores, setValores] = useState<Valores>(valoresIniciais(propriedade));
   const [salvando, setSalvando] = useState(false);
+  const [buscandoGps, setBuscandoGps] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [cadastrada, setCadastrada] = useState<number | null>(null);
@@ -59,10 +70,46 @@ export function FormularioPropriedade({
     setAviso(null);
   }
 
+  function usarLocalizacaoDoTablet() {
+    setErro(null);
+    setAviso(null);
+    if (!navigator.geolocation) {
+      setErro("Este aparelho não oferece localização. Digite as coordenadas.");
+      return;
+    }
+    setBuscandoGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setValores((atual) => ({
+          ...atual,
+          latitude: formatarCoordenada(pos.coords.latitude),
+          longitude: formatarCoordenada(pos.coords.longitude),
+        }));
+        setBuscandoGps(false);
+      },
+      (falha) => {
+        setErro(
+          falha.code === falha.PERMISSION_DENIED
+            ? "A localização está bloqueada. Permita o acesso à localização no navegador e tente de novo."
+            : "Não foi possível obter a localização. Vá para um local aberto e tente de novo.",
+        );
+        setBuscandoGps(false);
+      },
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 },
+    );
+  }
+
   async function salvar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     setErro(null);
     setAviso(null);
+
+    const erroLocalizacao = validarLocalizacao(valores.latitude, valores.longitude);
+    if (erroLocalizacao) {
+      setErro(erroLocalizacao);
+      return;
+    }
+
     setSalvando(true);
 
     try {
@@ -217,6 +264,67 @@ export function FormularioPropriedade({
           ))}
         </select>
       </label>
+
+      <fieldset className="grid gap-5 sm:col-span-2 sm:grid-cols-2">
+        <legend className="mb-2 text-lg font-medium">Localização da propriedade</legend>
+
+        {podeEditar && (
+          <div className="flex flex-col gap-2 sm:col-span-2">
+            <button
+              type="button"
+              onClick={usarLocalizacaoDoTablet}
+              disabled={buscandoGps}
+              className="min-h-14 cursor-pointer self-start rounded-xl border border-brand-700 bg-white px-6 text-lg font-semibold text-brand-700 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {buscandoGps ? "Obtendo localização..." : "Usar a localização do tablet"}
+            </button>
+            <p className="text-base text-ink-soft">
+              O GPS funciona sem internet. Fique no local da sede, em área
+              aberta, e aguarde alguns segundos.
+            </p>
+          </div>
+        )}
+
+        <label className="flex flex-col gap-2 text-lg font-medium">
+          Latitude
+          <input
+            inputMode="decimal"
+            placeholder="-21.123456"
+            disabled={!podeEditar}
+            value={valores.latitude}
+            onChange={(e) => mudar("latitude", e.target.value)}
+            className={CAMPO}
+          />
+        </label>
+
+        <label className="flex flex-col gap-2 text-lg font-medium">
+          Longitude
+          <input
+            inputMode="decimal"
+            placeholder="-47.123456"
+            disabled={!podeEditar}
+            value={valores.longitude}
+            onChange={(e) => mudar("longitude", e.target.value)}
+            className={CAMPO}
+          />
+        </label>
+
+        {(() => {
+          const la = lerCoordenada(valores.latitude);
+          const lo = lerCoordenada(valores.longitude);
+          const valido = !validarLocalizacao(valores.latitude, valores.longitude);
+          return la !== null && lo !== null && valido ? (
+            <a
+              href={linkDoMapa(la, lo)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-lg font-medium text-brand-700 underline sm:col-span-2"
+            >
+              Ver no mapa (precisa de internet)
+            </a>
+          ) : null;
+        })()}
+      </fieldset>
 
       <label className="flex flex-col gap-2 text-lg font-medium sm:col-span-2">
         Observações

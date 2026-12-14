@@ -19,6 +19,8 @@ export type Propriedade = {
   email: string | null;
   cidade: string | null;
   uf: string | null;
+  latitude: number | null;
+  longitude: number | null;
   observacoes: string | null;
   criado_por: string;
   criado_em: string;
@@ -35,5 +37,7 @@ export type PropriedadeEditavel = Pick<
   | "email"
   | "cidade"
   | "uf"
+  | "latitude"
+  | "longitude"
   | "observacoes"
 >;

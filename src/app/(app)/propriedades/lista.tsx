@@ -48,6 +48,8 @@ export function ListaPropriedades({
         { header: "E-mail", key: "email", width: 30 },
         { header: "Cidade", key: "cidade", width: 24 },
         { header: "UF", key: "uf", width: 6 },
+        { header: "Latitude", key: "latitude", width: 14 },
+        { header: "Longitude", key: "longitude", width: 14 },
         { header: "Observações", key: "observacoes", width: 40 },
         { header: "Cadastrado por", key: "criador", width: 22 },
         { header: "Cadastrado em", key: "criado_em", width: 16 },
@@ -67,12 +69,14 @@ export function ListaPropriedades({
             email: p.email ?? "",
             cidade: p.cidade ?? "",
             uf: p.uf ?? "",
+            latitude: p.latitude ?? "",
+            longitude: p.longitude ?? "",
             observacoes: p.observacoes ?? "",
             criador: p.criador?.nome ?? "",
             criado_em: dataBr(p.criado_em),
           }),
         );
-      aba.autoFilter = { from: "A1", to: "K1" };
+      aba.autoFilter = { from: "A1", to: "M1" };
 
       const buffer = await pasta.xlsx.writeBuffer();
       const blob = new Blob([buffer], {
