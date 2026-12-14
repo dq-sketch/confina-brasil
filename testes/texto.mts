@@ -1,0 +1,14 @@
+import { iniciaisDoNome, nomeParaArquivo, normalizarIniciais, semAcento } from "../src/lib/texto.ts";
+import assert from "node:assert/strict";
+assert.equal(iniciaisDoNome("Daniel Quintana"), "dq");
+assert.equal(iniciaisDoNome("Scot Consultoria"), "sc");
+assert.equal(iniciaisDoNome("Fulano SIlva"), "fs");
+assert.equal(iniciaisDoNome("João Pedro da Silva"), "js");
+assert.equal(iniciaisDoNome("Álvaro"), "al");
+assert.equal(iniciaisDoNome(""), "");
+assert.equal(normalizarIniciais("D.Q!"), "dq");
+assert.equal(nomeParaArquivo("Fazenda Boa Vista"), "FazendaBoaVista");
+assert.equal(nomeParaArquivo("Faz. São João & Filhos (Sede)"), "FazSaoJoaoFilhosSede");
+assert.equal(nomeParaArquivo("!!!"), "SemNome");
+assert.equal(semAcento("Ação"), "acao");
+console.log("ok");

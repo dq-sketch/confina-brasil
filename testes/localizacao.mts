@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { lerCoordenada, validarLocalizacao } from "../src/lib/localizacao.ts";
+assert.equal(lerCoordenada("-21,5"), -21.5);
+assert.equal(lerCoordenada(""), null);
+assert.ok(Number.isNaN(lerCoordenada("abc")));
+assert.equal(validarLocalizacao("", ""), null);
+assert.equal(validarLocalizacao("-21.1", "-47.2"), null);
+assert.ok(validarLocalizacao("-21.1", ""));
+assert.ok(validarLocalizacao("95", "-47"));
+assert.ok(validarLocalizacao("-21", "200"));
+assert.ok(validarLocalizacao("x", "1"));
+console.log("ok");
