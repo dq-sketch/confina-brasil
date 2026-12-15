@@ -9,4 +9,5 @@ await import("./expedicoes.mts");
 await import("./tema.mts");
 await import("./menu.mts");
 await import("./importacao-normalizar.mts");
+await import("./importacao-planilha.mts");
 console.log("Todos os testes passaram.");
