@@ -304,6 +304,50 @@ assert.deepEqual(conferirParaPublicar(SINTETICO), []);
   assert.equal(achar(SINTETICO, "a1")!.numero, undefined, "original intacto");
 }
 
+// ---------- editar só os campos comuns (Task 9) ----------
+{
+  const comuns = (p: import("../src/lib/questionario/tipos.ts").Pergunta) => ({ ...p, enunciado: "Novo texto", ajuda: "Nova ajuda", numero: "9.9", obrigatoria: true });
+  // pergunta de escolha: id, tipo e alternativas continuam iguais
+  const antes = achar(Q, "q4_10")!;
+  const depois = achar(alterarPergunta(Q, "q4_10", comuns), "q4_10")!;
+  assert.equal(depois.enunciado, "Novo texto");
+  assert.equal(depois.numero, "9.9");
+  assert.equal(depois.obrigatoria, true);
+  assert.equal(depois.id, antes.id);
+  assert.equal(depois.tipo, antes.tipo);
+  assert.deepEqual("opcoes" in depois ? depois.opcoes : null, "opcoes" in antes ? antes.opcoes : undefined);
+  assert.deepEqual(achar(alterarPergunta(Q, "q4_10", comuns), "q4_15"), achar(Q, "q4_15"), "outras perguntas não mudam");
+
+  // tabela, escala e campos: a estrutura interna não é tocada
+  for (const id of ["q4_21_tabela", "q5_11", "q1_5"]) {
+    const a = achar(Q, id)!;
+    const d = achar(alterarPergunta(Q, id, comuns), id)!;
+    const semComuns = (p: object) => Object.fromEntries(Object.entries(p).filter(([k]) => !["enunciado", "ajuda", "numero", "obrigatoria"].includes(k)));
+    assert.deepEqual(semComuns(d), semComuns(a), `${id}: estrutura interna intacta (${a.tipo})`);
+  }
+}
+
+// remover alternativa de ranking não deixa "quantas posições" maior que o número de alternativas
+{
+  const ranking: Questionario = {
+    secoes: [
+      {
+        id: "S",
+        titulo: "S",
+        perguntas: [
+          { id: "r", enunciado: "R", tipo: "ranking", posicoes: 3, opcoes: [{ id: "o1", rotulo: "a" }, { id: "o2", rotulo: "b" }, { id: "o3", rotulo: "c" }] },
+        ],
+      },
+    ],
+  };
+  const get = (q: Questionario) => achar(q, "r") as { posicoes?: number; opcoes: Opcao[] };
+  assert.equal(get(remover(ranking, { tipo: "opcao", perguntaId: "r", opcaoId: "o3" })).posicoes, 2);
+  const duas = remover(ranking, { tipo: "opcao", perguntaId: "r", opcaoId: "o3" });
+  assert.equal(get(remover(duas, { tipo: "opcao", perguntaId: "r", opcaoId: "o2" })).posicoes, 1);
+  const folga = alterarPergunta(ranking, "r", (p) => ({ ...p, posicoes: 2 }));
+  assert.equal(get(remover(folga, { tipo: "opcao", perguntaId: "r", opcaoId: "o3" })).posicoes, 2, "sem folga a menos, o valor fica");
+}
+
 // ---------- rótulos de tipo ----------
 for (const p of todasAsPerguntas(Q)) assert.ok(ROTULO_TIPO[p.tipo], `ROTULO_TIPO cobre o tipo ${p.tipo}`);
 

@@ -213,9 +213,15 @@ export function remover(q: Questionario, r: Remocao): Questionario {
   } else if (r.tipo === "pergunta") {
     resultado = { ...q, secoes: q.secoes.map((s) => ({ ...s, perguntas: retirar(s.perguntas, r.id) })) };
   } else {
-    resultado = alterarPergunta(q, r.perguntaId, (p) =>
-      "opcoes" in p ? { ...p, opcoes: p.opcoes.filter((o) => o.id !== r.opcaoId) } : p,
-    );
+    resultado = alterarPergunta(q, r.perguntaId, (p) => {
+      if (!("opcoes" in p)) return p;
+      const opcoes = p.opcoes.filter((o) => o.id !== r.opcaoId);
+      // Ranking: "quantas posições ordenar" não pode passar do número de alternativas.
+      if (p.tipo === "ranking" && p.posicoes !== undefined && p.posicoes > opcoes.length) {
+        return { ...p, opcoes, posicoes: opcoes.length };
+      }
+      return { ...p, opcoes };
+    });
   }
 
   for (const id of dependentes) {

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { CAMPO } from "@/components/campo";
 import {
-  ROTULO_TIPO,
   TIPOS_CRIAVEIS,
   adicionarPergunta,
   alterarSecao,
@@ -12,8 +11,9 @@ import {
   type Remocao,
   type TipoCriavel,
 } from "@/lib/questionario/edicao";
-import type { Pergunta, Questionario, Secao } from "@/lib/questionario/tipos";
+import type { Questionario, Secao } from "@/lib/questionario/tipos";
 import { ConfirmarRemocao } from "./confirmar-remocao";
+import { PerguntaEditor } from "./pergunta-editor";
 
 const SECUNDARIO =
   "min-h-12 cursor-pointer rounded-xl border border-line bg-white px-5 text-base font-medium hover:border-brand-600 disabled:cursor-not-allowed disabled:opacity-40";
@@ -100,11 +100,13 @@ export function SecaoEditor({
 
       <ul className="mt-5 flex flex-col gap-3">
         {secao.perguntas.map((p, i) => (
-          <ResumoPergunta
+          <PerguntaEditor
             key={p.id}
             p={p}
+            q={q}
             primeira={i === 0}
             ultima={i === secao.perguntas.length - 1}
+            aoMudar={aoMudar}
             aoMover={(d) => moverPergunta(i, d)}
             aoRemover={() =>
               setPedido({
@@ -152,41 +154,5 @@ export function SecaoEditor({
         aoCancelar={() => setPedido(null)}
       />
     </section>
-  );
-}
-
-// Cartão-resumo de uma pergunta (a edição por dentro entra na próxima tarefa).
-function ResumoPergunta({
-  p,
-  primeira,
-  ultima,
-  aoMover,
-  aoRemover,
-}: {
-  p: Pergunta;
-  primeira: boolean;
-  ultima: boolean;
-  aoMover: (direcao: -1 | 1) => void;
-  aoRemover: () => void;
-}) {
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3">
-      <span className="min-w-0 flex-1 text-lg">
-        {p.numero && <span className="mr-2 text-brand-700">{p.numero}.</span>}
-        {p.enunciado || "(sem enunciado)"}
-        <span className="ml-2 text-base text-ink-soft">· {ROTULO_TIPO[p.tipo]}</span>
-      </span>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" aria-label="Subir pergunta" disabled={primeira} onClick={() => aoMover(-1)} className={`${SECUNDARIO} min-w-12`}>
-          ↑
-        </button>
-        <button type="button" aria-label="Descer pergunta" disabled={ultima} onClick={() => aoMover(1)} className={`${SECUNDARIO} min-w-12`}>
-          ↓
-        </button>
-        <button type="button" onClick={aoRemover} className={REMOVER}>
-          Remover
-        </button>
-      </div>
-    </li>
   );
 }
