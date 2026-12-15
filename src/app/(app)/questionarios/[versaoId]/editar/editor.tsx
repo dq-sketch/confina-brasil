@@ -79,6 +79,10 @@ export function Editor({ versaoId, inicial }: { versaoId: string; inicial: Quest
     try {
       await salvarRascunho(createClient(), versaoId, enviado);
       setSalvoJson(JSON.stringify(enviado));
+      // O Next reaproveita a tela antiga ao usar o botão Voltar do navegador (ex.: depois de
+      // "Testar"). Sem isto, o editor reabriria com o conteúdo de antes e o próximo Salvar
+      // apagaria o que já foi salvo.
+      router.refresh();
       return true;
     } catch (e) {
       setErro(mensagemDeErro(e, "Não foi possível salvar. Verifique a conexão e tente novamente."));

@@ -37,6 +37,8 @@ rollback;
 3. Volte ao editor (**Voltar ao editor**). Suba a alternativa **C** para o topo (↑), mude o texto de **B** para `B (novo texto)`, salve e teste de novo.
 4. Escolha `B (novo texto)` e confira o formato técnico. **Esperado:** o código de B é **o mesmo** de antes (`o2`), mesmo tendo mudado de lugar e de texto.
 
+5. Teste do botão Voltar do navegador: no editor, mude o enunciado de uma pergunta, clique **Testar**, e na tela de teste use o botão **Voltar do navegador** (ou do Android). **Esperado:** o editor reabre **com a sua mudança** (não com o texto antigo).
+
 ## Parte D — Nova versão do Confina Brasil 2026 e aviso de regras
 
 1. Em **Questionários**, no Confina Brasil 2026, clique **Criar nova versão**. **Esperado:** nasce a "Versão 2 · rascunho" (a Versão 1 publicada continua intacta).
