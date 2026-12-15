@@ -52,6 +52,14 @@ C. Rota no servidor com chave de serviço: exigiria a chave `service_role`, proi
 4. **Confirmar**: botão único. Envia em lotes de 50 linhas, com barra de andamento. Se um lote falhar, para e mostra qual; repetir é seguro.
 5. **Relatório**: criadas, já existentes, visitas criadas, contatos criados/reaproveitados, avisos e o próximo código (762).
 
+### Layout da planilha (lido pelo nome do cabeçalho)
+Aba "Base geral", cabeçalho na linha 1. Colunas, pelo texto exato: `2020`…`2026` (sete colunas numéricas, uma por ano), `Expedição`, `ID`, `Nome Completo`,
+`Idade`, `Sexo`, `Cargo`, `Escolaridade`, `Propriedade`, `Telefone fixo`, `Telefone celular`, `Contato da fazenda`, `Endereço eletrônico (e-mail)`,
+`Endereço da fazenda`, `Complemento`, `Bairro`, `CEP`, `Cidade`, `UF`, `Localização`, `Observação`, `Atividades`, `Capacidade estática`, `Nº de matrizes`.
+O leitor procura cada coluna **pelo nome** e **recusa o arquivo** (mensagem em português) se faltar alguma ou se um nome se repetir. `Localização` pode vir como
+texto ou como hiperlink do Excel (aceitar os dois). A planilha tem linhas vazias no fim (sem ID): ignoradas.
+`ID` repetido ou que não seja número inteiro positivo **bloqueia a importação inteira** na prévia, com a lista das linhas (o usuário corrige a planilha).
+
 ### Regras de leitura (código puro em `src/lib/importacao/`, testado com dados inventados)
 - Valores "-", vazio, "Não informada/o", "Não respondeu" viram vazio; o texto original é guardado nos campos `*_original` e na camada bruta.
 - Textos: espaços das pontas e duplicados removidos; sexo `M`/`F` (outro → vazio); UF em maiúsculas com 2 letras (senão vazio + aviso).
@@ -70,7 +78,9 @@ C. Rota no servidor com chave de serviço: exigiria a chave `service_role`, proi
 - Expedição: linha "Confina Brasil" → Confina; "Circuito Cria" → Circuito Cria; "Ordenha Brasil" → Ordenha (2026).
 - **Anos até 2023 são sempre Confina Brasil** (o Circuito Cria só existe desde 2024), mesmo em linhas "Circuito Cria"/"CB & CC"; gera aviso quando a linha
   não é Confina (hoje: IDs 215 e 364).
-- Célula do ano com `CC` → Circuito Cria; com `CB & CC` → duas visitas (Confina e Circuito Cria) naquele ano.
+- Célula do ano com `CC` → Circuito Cria; com `CB & CC` → duas visitas (Confina e Circuito Cria) naquele ano. Nesses dois casos a modalidade é
+  **presencial** (a marca não diz o contrário) e a prévia conta quantas células assim há, para o usuário conferir.
+- Marca de uma expedição num ano em que ela não tem edição cadastrada (ex.: Ordenha Brasil fora de 2026): não vira visita; entra nos avisos.
 - Linha "CB & CC" (fazendas visitadas pelas duas expedições) com `X`/`Remoto` em 2024 ou depois: **a confirmar** (`expedicao_a_confirmar`, sem edição).
 - Marca não reconhecida (ex.: o número `1` numa célula de 2020): não vira visita; entra nos avisos com o ID e o ano.
 - A propriedade fica ligada às expedições pelas suas visitas ("participou da edição X" é derivado das visitas).
@@ -102,6 +112,12 @@ do ano e tiram a marca "a confirmar"; Ambas cria também a visita da outra exped
 - Roteiro de teste do usuário (`docs/superpowers/plans/…-roteiro-de-teste-2.md`): apagar a propriedade de teste, executar o `0006`, importar, conferir contagens.
 
 ## Decisões minhas (podem ser corrigidas)
+- Quem edita o que foi importado: `criado_por` = admin que importa, então valem as regras já decididas (técnico altera só o que criou; admin altera tudo). Contatos
+  e visitas seguem as regras próprias deles. Se depois se quiser que técnicos corrijam fazendas importadas, é uma mudança de regra separada.
+- "Veio da importação" = existe linha em `importacao_linhas` com aquele código, **qualquer que seja o arquivo**. A tabela é única por (`origem`, `codigo`), então uma
+  planilha corrigida, importada depois sob outro nome, guarda também a sua versão bruta; as propriedades já existentes são só relatadas como "já existia" (sem
+  alterar). Atualizar dados pela planilha é outro pedido.
+- `CC` e `CB & CC` numa célula de ano → presencial.
 - `idade_ano` = 2025; nome "(sem nome — ID n)"; reaproveitar contato só com nome + celular/e-mail iguais; lotes de 50 linhas.
 - Importação não sobrescreve propriedade existente que veio de importação anterior (preserva correções feitas na plataforma).
 - Conflito de código **bloqueia** a importação (em vez de pular em silêncio).
