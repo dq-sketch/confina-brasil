@@ -13,7 +13,7 @@ export function Cabecalho({
 }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line bg-white px-6 py-2">
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <Link href="/" className="flex min-h-12 items-center gap-3">
           <Image
             src="/marcas/scot-simbolo.png"

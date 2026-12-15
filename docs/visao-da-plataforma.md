@@ -159,3 +159,6 @@ Observação: a ordem das etapas 2 e 3 pode se inverter conforme a data da próx
 Login e perfis; cadastro de propriedades com localização e planilha geral; modelo de questionário versionado (JSON), tela de
 preenchimento e editor administrativo 3b-1 (só admin altera; técnico lê versões publicadas). O que foi construído é aproveitado;
 nada é descartado.
+
+Atualização 2026-12-15: base do banco da visão (`0005`) e Etapa 1b (identidade Scot, menu novo, páginas de expedições, questionário ligado a uma
+expedição) entregues; ver `CLAUDE.md` → Estado atual.

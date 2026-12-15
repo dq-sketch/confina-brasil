@@ -18,7 +18,7 @@ export function Menu({ itens }: { itens: ItemMenu[] }) {
             key={href}
             href={href}
             aria-current={ativo ? "page" : undefined}
-            className={`flex min-h-12 items-center border-b-4 px-4 text-base ${
+            className={`flex min-h-12 items-center border-b-4 px-3 text-base ${
               ativo
                 ? "border-scot-ouro font-bold text-ink"
                 : "border-transparent font-medium text-ink-soft hover:border-line hover:text-ink"

@@ -10,10 +10,8 @@ const LARGURA_LOGO = 900;
 const ALTURA_LOGO = 300;
 
 function Logo({ marca, altura }: { marca: MarcaExpedicao; altura: string }) {
-  if (!marca.logo) {
-    // Expedição sem registro no código: sem logo, só o nome.
-    return <span className="text-xl font-bold text-exp-forte">{marca.rotulo}</span>;
-  }
+  // Expedição sem registro no código: sem logo (o nome já aparece no título ao lado).
+  if (!marca.logo) return null;
   return (
     <Image
       src={marca.logo}
@@ -39,9 +37,11 @@ export function CartaoExpedicao({
         href={`/expedicoes/${marca.slug}`}
         className="flex h-full flex-col gap-4 rounded-2xl border border-line border-t-8 border-t-exp-forte bg-white p-6 hover:border-brand-600 hover:border-t-exp-forte"
       >
-        <div className="flex min-h-16 items-center">
-          <Logo marca={marca} altura="h-16" />
-        </div>
+        {marca.logo && (
+          <div className="flex min-h-16 items-center">
+            <Logo marca={marca} altura="h-16" />
+          </div>
+        )}
         <div>
           <h2 className="text-xl font-semibold">{marca.rotulo}</h2>
           <p className="mt-2 text-lg text-ink-soft">{resumo}</p>
