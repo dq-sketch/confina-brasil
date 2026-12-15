@@ -49,8 +49,13 @@ usada em computador pelo escritório. Futuramente deve virar um **hub do Confina
 - Etapa 1 (fundação, login, PWA) ✔
 - Etapa 2 (propriedades com localização, planilha geral, usuários com iniciais) ✔
 - Etapa 3a (modelo de perguntas, tela de preenchimento por seções, questionário Confina 2026 com 85 perguntas, só teste/admin) ✔
+- Etapa 3b-1 (editor administrativo: textos, ordem, obrigatórias, alternativas, adicionar/remover perguntas e seções, criar questionário
+  do zero ou copiando outro, nova versão, publicar) ✔ — código pronto; **falta o usuário aplicar `0004` e rodar o roteiro de teste**
+  (`docs/superpowers/plans/2026-12-15-roteiro-de-teste-3b1.md`).
 - SQL aplicado no Supabase: `0001_base.sql`, `0002_iniciais.sql`, `0003_questionarios.sql`.
-- Pendente (ordem recomendada): **3b editor administrativo de perguntas** → **4 visitas offline + sincronização + Excel/WhatsApp**
+  **A aplicar:** `0004_proteger_versoes_publicadas.sql` (impede excluir versão publicada).
+- Pendente (ordem recomendada): **3b-2 editor de tabelas, escalas, campos, blocos e regras "mostrar só se..."** →
+  **4 visitas offline + sincronização + Excel/WhatsApp**
   → 5 consulta geral e exportação completa → importação das ~700 propriedades → 6 publicação com domínio próprio e teste de campo
   (tablets reais, modo avião) → pagos (Vercel/Supabase) → integração SharePoint.
 
@@ -58,12 +63,17 @@ usada em computador pelo escritório. Futuramente deve virar um **hub do Confina
 - `src/app/login` login; `src/app/(app)/` telas autenticadas (início, `propriedades`, `usuarios`, `questionarios`); `src/proxy.ts` protege rotas.
 - `src/lib/supabase/{client,server}.ts` acesso ao banco; `src/lib/perfil.ts` perfil logado.
 - `src/lib/questionario/` `tipos.ts` (modelo), `logica.ts` (condições, validação, somas), `modelo-confina-2026.ts` (questionário inicial).
+- `src/lib/questionario/edicao.ts` (funções puras do editor: ids, criar, mover, remover, dependências de regras, conferir para publicar, renumerar)
+  e `repositorio.ts` (gravação no Supabase: criar, copiar, nova versão, salvar rascunho, publicar, excluir).
+  Ids novos são `p_/s_/o_` + 8 hex, nunca reutilizados nem alterados; ids de alternativa são únicos só dentro da pergunta.
 - `src/components/questionario/` `controles.tsx` (campos para tablet) e `preenchimento.tsx` (seções, conferência).
+- `src/components/campo.ts` (`CAMPO`, visual de campo compartilhado) e `src/components/confirmacao.tsx` (janela de confirmação).
+- `src/app/(app)/questionarios/[versaoId]/editar/` editor (admin; versão publicada redireciona para `/testar`).
 - `testes/` testes de lógica: `npm run testar`. Rode antes de enviar mudanças. Use também `npm run lint` e `npm run build`.
 
 ## Convenções
 - Nomes de domínio em português (`propriedades`, `perfis`, `questionario_versoes`). Textos da interface em português.
 - Telas para tablet: alvos de toque grandes (`min-h-14`), texto grande, alto contraste. Valores visuais em `src/app/globals.css` (`@theme`).
-- Há classes de campo repetidas em alguns arquivos (`CAMPO`); centralizar quando houver mais telas (planejado na 3b).
+- Classe de campo compartilhada: `CAMPO` em `src/components/campo.ts`. `login-form.tsx` e a busca de `propriedades/lista.tsx` mantêm variantes próprias.
 - Mudou o banco? Novo arquivo em `supabase/migrations/`, nunca editar os já executados.
 - Segurança vem das regras RLS do banco; toda tabela nova precisa de RLS e `grant` explícito.
