@@ -88,8 +88,9 @@ export function Importador() {
       setFase("relatorio");
     } catch (e) {
       if (e instanceof ErroImportacao) {
+        const anteriores = e.lote > 1 ? ` Os ${e.lote - 1} lotes anteriores já estão gravados.` : "";
         setErro(
-          `O lote ${e.lote} de ${e.totalLotes} não foi gravado: ${e.message}. Os lotes anteriores já estão gravados. Pode tentar de novo: repetir é seguro.`,
+          `O lote ${e.lote} de ${e.totalLotes} não foi gravado: ${e.message}.${anteriores} Pode tentar de novo: repetir é seguro.`,
         );
       } else {
         setErro("A importação foi interrompida. Pode tentar de novo: repetir é seguro.");

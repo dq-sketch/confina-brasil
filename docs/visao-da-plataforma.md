@@ -162,3 +162,6 @@ nada é descartado.
 
 Atualização 2026-12-15: base do banco da visão (`0005`) e Etapa 1b (identidade Scot, menu novo, páginas de expedições, questionário ligado a uma
 expedição) entregues; ver `CLAUDE.md` → Estado atual.
+
+Atualização 2026-12-15 (2): Etapa 2 (importação da base histórica) com código pronto: `supabase/migrations/0006_importacao_historica.sql` e telas de
+administração "Importar base histórica" e "Visitas a confirmar". Falta o usuário executar o `0006` e rodar o roteiro de teste da Etapa 2.

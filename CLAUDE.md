@@ -58,7 +58,7 @@ segurança da coleta. Nenhuma funcionalidade do documento é "extra": tudo é um
 
 ## Estado atual
 - Etapa 1 (fundação, login, PWA) ✔
-- Etapa 2 (propriedades com localização, planilha geral, usuários com iniciais) ✔
+- Etapa antiga 2 (propriedades com localização, planilha geral, usuários com iniciais) ✔ (não confundir com a Etapa 2 da ordem nova, a importação)
 - Etapa 3a (modelo de perguntas, tela de preenchimento por seções, questionário Confina 2026 com 85 perguntas, só teste/admin) ✔
 - Etapa 3b-1 (editor administrativo: textos, ordem, obrigatórias, alternativas, adicionar/remover perguntas e seções, criar questionário
   do zero ou copiando outro, nova versão, publicar) ✔ — código pronto; **falta o usuário aplicar `0004` e rodar o roteiro de teste**
@@ -71,16 +71,22 @@ segurança da coleta. Nenhuma funcionalidade do documento é "extra": tudo é um
 - Etapa 1a (base do banco, `0005`) ✔ · Etapa 1b (identidade visual Scot, menu novo Início · Propriedades · Expedições · Administração, páginas
   de expedições, questionário ligado a uma expedição) ✔ — código pronto; **falta o usuário rodar o roteiro**
   (`docs/superpowers/plans/2026-12-15-roteiro-de-teste-1b.md`) e conferir o ícone no tablet.
+- **Etapa 2 da ordem nova — importação da base histórica** ✔ código pronto (`0006_importacao_historica.sql`, testado em PostgreSQL real; telas
+  `administracao/importar-base` e `administracao/visitas-a-confirmar`); **falta o usuário executar o `0006`** (query vazia, uma vez; conferir com
+  `select proname from pg_proc where proname in ('importar_lote_historico','situacao_dos_codigos','resolver_visita_a_confirmar');` → 3 linhas)
+  e **rodar o roteiro** (`docs/superpowers/plans/2026-12-15-roteiro-de-teste-2.md`). A propriedade de teste que ele criou já foi apagada.
+  Decisões: "CB & CC" na planilha = fazendas visitadas pelas duas expedições; anos até 2023 = Confina; 2024+ sem indicação = "a confirmar"
+  (o admin resolve na tela); propriedades importadas têm `criado_por` = o admin que importou; importação é idempotente e nunca sobrescreve.
 - Visão ampliada aprovada em 2026-12-15 (ver `docs/visao-da-plataforma.md`). Base histórica: planilha com 751 propriedades (IDs 1–761,
   próximo código 762); respostas de anos anteriores adiadas.
-- Pendente (ordem aprovada, cada etapa validada antes da próxima): ~~1 base nova do banco e menu novo~~ (feita) → **2 importação da base histórica** (tela do admin, com prévia) → **3 visitas e coleta** na área de campo
+- Pendente (ordem aprovada, cada etapa validada antes da próxima): ~~1 base nova do banco e menu novo~~ (feita) → ~~2 importação da base histórica~~ (código pronto, falta o usuário rodar `0006` e o roteiro) → **3 visitas e coleta** na área de campo
   → **4 offline e sincronização** (teste em tablet real, modo avião) → **5 localização (links→coordenadas) e tela inicial com mapa**
   → **6 indicadores, análises e exportações** → **3b-2 editor de tabelas/regras** (quando for preciso criar os questionários do Circuito Cria
   e da Ordenha Brasil) → **publicação em produção** (domínio, Vercel e Supabase pagos, teste de campo) → SharePoint.
 
 ## Estrutura do código
 - `src/app/login` login; `src/app/(app)/` telas autenticadas (início, `propriedades`, `expedicoes` e `expedicoes/[slug]`, `administracao` (admin; leva a
-  `questionarios` e `usuarios`)); `src/proxy.ts` protege rotas. `src/app/(app)/cabecalho.tsx` + `menu.tsx` = cabeçalho e menu (item ativo por `src/lib/menu.ts`).
+  `questionarios`, `usuarios`, `importar-base` e `visitas-a-confirmar`)); `src/proxy.ts` protege rotas. `src/app/(app)/cabecalho.tsx` + `menu.tsx` = cabeçalho e menu (item ativo por `src/lib/menu.ts`).
 - `src/lib/supabase/{client,server}.ts` acesso ao banco; `src/lib/perfil.ts` perfil logado.
 - `src/lib/questionario/` `tipos.ts` (modelo), `logica.ts` (condições, validação, somas), `modelo-confina-2026.ts` (questionário inicial).
 - `src/lib/questionario/edicao.ts` (funções puras do editor: ids, criar, mover, remover, dependências de regras, conferir para publicar, renumerar)
@@ -89,6 +95,11 @@ segurança da coleta. Nenhuma funcionalidade do documento é "extra": tudo é um
 - `src/components/questionario/` `controles.tsx` (campos para tablet) e `preenchimento.tsx` (seções, conferência).
 - `src/lib/expedicoes.ts` (`slugDeNome`, `marcaDaExpedicao`: logo por slug; expedição sem registro → visual neutro Scot e sem logo, nunca quebra),
   `src/lib/cores.ts` (`contraste`), `src/components/expedicoes.tsx` (`CartaoExpedicao`, `FaixaExpedicao`, `AtalhoEmBreve`), logos em `public/marcas/`.
+- `src/lib/importacao/` importação da base histórica, em funções puras testadas com **dados inventados** (nunca com a planilha real): `normalizar.ts`
+  (textos, números, atividades, telefones/e-mails), `planilha.ts` (lê o `.xlsx` no navegador com exceljs, colunas pelo nome), `montar.ts` (regras de
+  visitas/contatos por linha), `previa.ts` (prévia, conflitos, lotes), `repositorio.ts` (chamadas `rpc` em lotes de 50). A gravação é só pelas funções
+  `security definer` do `0006` (exigem `eh_admin()`); a linha da planilha fica inteira em `importacao_linhas` (só leitura).
+- Teste do SQL do `0006`: PostgreSQL local em `.superpowers/pg` (ignorado pelo git); dados pessoais reais **nunca** entram em testes, docs ou commits.
 - `src/components/campo.ts` (`CAMPO`, visual de campo compartilhado) e `src/components/confirmacao.tsx` (janela de confirmação).
 - `src/app/(app)/questionarios/[versaoId]/editar/` editor (admin; versão publicada redireciona para `/testar`).
 - `testes/` testes de lógica: `npm run testar`. Rode antes de enviar mudanças. Use também `npm run lint` e `npm run build`.
