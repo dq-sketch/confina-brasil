@@ -2,23 +2,26 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { itemAtivo } from "@/lib/menu";
 
-type Item = { href: string; texto: string };
+export type ItemMenu = { href: string; texto: string; tambem?: string[] };
 
-export function Menu({ itens }: { itens: Item[] }) {
+export function Menu({ itens }: { itens: ItemMenu[] }) {
   const caminho = usePathname();
 
   return (
-    <nav aria-label="Principal" className="flex flex-wrap gap-2">
-      {itens.map(({ href, texto }) => {
-        const ativo = href === "/" ? caminho === "/" : caminho.startsWith(href);
+    <nav aria-label="Principal" className="flex flex-wrap gap-x-2">
+      {itens.map(({ href, texto, tambem }) => {
+        const ativo = itemAtivo(caminho, href, tambem);
         return (
           <Link
             key={href}
             href={href}
             aria-current={ativo ? "page" : undefined}
-            className={`flex min-h-12 items-center rounded-xl px-5 text-base font-medium ${
-              ativo ? "bg-white text-brand-700" : "text-white hover:bg-brand-800"
+            className={`flex min-h-12 items-center border-b-4 px-3 text-base ${
+              ativo
+                ? "border-scot-ouro font-bold text-ink"
+                : "border-transparent font-medium text-ink-soft hover:border-line hover:text-ink"
             }`}
           >
             {texto}

@@ -3,13 +3,13 @@ import type { MetadataRoute } from "next";
 // Permite instalar o sistema na tela inicial do tablet como se fosse um aplicativo.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Confina Brasil",
-    short_name: "Confina Brasil",
-    description: "Coleta de dados das visitas da expedição Confina Brasil",
+    name: "Scot Expedições",
+    short_name: "Scot Expedições",
+    description: "Cadastro de propriedades e coleta de dados das expedições da Scot",
     start_url: "/",
     display: "standalone",
-    background_color: "#fafaf9",
-    theme_color: "#166534",
+    background_color: "#faf8f5",
+    theme_color: "#10110e",
     lang: "pt-BR",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

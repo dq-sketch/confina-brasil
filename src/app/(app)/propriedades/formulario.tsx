@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { CAMPO } from "@/components/campo";
 import { UFS } from "@/lib/ufs";
 import type { Propriedade, PropriedadeEditavel } from "@/lib/tipos";
 import {
@@ -12,9 +13,6 @@ import {
   linkDoMapa,
   validarLocalizacao,
 } from "@/lib/localizacao";
-
-const CAMPO =
-  "min-h-14 rounded-xl border border-line bg-white px-4 text-lg font-normal focus:border-brand-600 focus:outline-2 focus:outline-brand-600 disabled:bg-surface disabled:text-ink-soft";
 
 type Valores = Record<keyof PropriedadeEditavel, string>;
 

@@ -18,7 +18,7 @@ export default async function Inicio() {
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <Link
           href="/propriedades"
-          className="rounded-2xl border border-line bg-white p-6 hover:border-brand-600"
+          className="rounded-2xl border border-line border-t-4 border-t-scot-ouro bg-white p-6 hover:border-brand-600 hover:border-t-scot-ouro"
         >
           <h2 className="text-xl font-semibold">Propriedades</h2>
           <p className="mt-2 text-lg text-ink-soft">
@@ -26,26 +26,24 @@ export default async function Inicio() {
           </p>
         </Link>
 
-        {admin && (
-          <Link
-            href="/questionarios"
-            className="rounded-2xl border border-line bg-white p-6 hover:border-brand-600"
-          >
-            <h2 className="text-xl font-semibold">Questionários</h2>
-            <p className="mt-2 text-lg text-ink-soft">
-              Ver e testar os questionários aplicados nas visitas.
-            </p>
-          </Link>
-        )}
+        <Link
+          href="/expedicoes"
+          className="rounded-2xl border border-line border-t-4 border-t-scot-ouro bg-white p-6 hover:border-brand-600 hover:border-t-scot-ouro"
+        >
+          <h2 className="text-xl font-semibold">Expedições</h2>
+          <p className="mt-2 text-lg text-ink-soft">
+            Confina Brasil, Circuito Cria, Ordenha Brasil e suas edições.
+          </p>
+        </Link>
 
         {admin && (
           <Link
-            href="/usuarios"
-            className="rounded-2xl border border-line bg-white p-6 hover:border-brand-600"
+            href="/administracao"
+            className="rounded-2xl border border-line border-t-4 border-t-scot-ouro bg-white p-6 hover:border-brand-600 hover:border-t-scot-ouro"
           >
-            <h2 className="text-xl font-semibold">Usuários</h2>
+            <h2 className="text-xl font-semibold">Administração</h2>
             <p className="mt-2 text-lg text-ink-soft">
-              Gerenciar nomes, iniciais, perfis e acessos da equipe.
+              Questionários, usuários e acessos da equipe.
             </p>
           </Link>
         )}

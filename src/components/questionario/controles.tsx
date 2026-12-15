@@ -1,6 +1,7 @@
 "use client";
 
 import { UFS } from "@/lib/ufs";
+import { CAMPO } from "@/components/campo";
 import {
   chaveCelula,
   estaVazia,
@@ -22,8 +23,7 @@ import type {
   RespostaUnica,
 } from "@/lib/questionario/tipos";
 
-const CAMPO =
-  "min-h-14 w-full rounded-xl border border-line bg-white px-4 text-lg font-normal focus:border-brand-600 focus:outline-2 focus:outline-brand-600 disabled:bg-surface disabled:text-ink-soft";
+const CAMPO_CHEIO = `${CAMPO} w-full`;
 
 const LINHA_OPCAO = (marcada: boolean) =>
   `flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-4 py-2 text-lg ${
@@ -77,7 +77,7 @@ function CampoSimples({
         inputMode={inputMode}
         value={valor}
         onChange={(e) => aoMudar(e.target.value)}
-        className={CAMPO}
+        className={CAMPO_CHEIO}
       />
       {unidade && <span className="shrink-0 text-base text-ink-soft">{unidade}</span>}
     </div>
@@ -118,7 +118,7 @@ function EscolhaUnica({
                 placeholder={o.rotuloTexto}
                 value={valor?.texto ?? ""}
                 onChange={(e) => aoMudar({ op: o.id, texto: e.target.value })}
-                className={CAMPO}
+                className={CAMPO_CHEIO}
               />
             )}
           </div>
@@ -179,7 +179,7 @@ function MultiplaEscolha({
                 onChange={(e) =>
                   aoMudar({ ops, textos: { ...textos, [o.id]: e.target.value } })
                 }
-                className={CAMPO}
+                className={CAMPO_CHEIO}
               />
             )}
           </div>
@@ -270,7 +270,7 @@ function Ranking({
                     textos: { ...valor?.textos, [o.id]: e.target.value },
                   })
                 }
-                className={CAMPO}
+                className={CAMPO_CHEIO}
               />
             )}
             {marcada && comPercentual && (
@@ -372,7 +372,7 @@ function Celula({
           disabled={desativada}
           value={typeof valor === "string" ? valor : ""}
           onChange={(e) => aoMudar(e.target.value)}
-          className={CAMPO}
+          className={CAMPO_CHEIO}
         >
           <option value="">—</option>
           {(coluna.opcoes ?? []).map((o) => (
@@ -397,7 +397,7 @@ function Celula({
           disabled={desativada}
           value={typeof valor === "string" ? valor : ""}
           onChange={(e) => aoMudar(e.target.value)}
-          className={`${CAMPO} ${coluna.tipo === "texto" ? "min-w-48" : "min-w-20"}`}
+          className={`${CAMPO_CHEIO} ${coluna.tipo === "texto" ? "min-w-48" : "min-w-20"}`}
         />
       );
     }
@@ -506,7 +506,7 @@ function Tabela({
                     onChange={(e) =>
                       aoMudar({ ...r, rotulos: { ...r.rotulos, [id]: e.target.value } })
                     }
-                    className={`${CAMPO} min-w-48`}
+                    className={`${CAMPO_CHEIO} min-w-48`}
                   />
                 </th>
                 {p.colunas.map((c) => (
@@ -627,7 +627,7 @@ export function PerguntaView({
           rows={4}
           value={(valor as string) ?? ""}
           onChange={(e) => mudar(e.target.value)}
-          className={`${CAMPO} py-3`}
+          className={`${CAMPO_CHEIO} py-3`}
         />
       );
       break;
@@ -637,7 +637,7 @@ export function PerguntaView({
           aria-label={p.enunciado}
           value={(valor as string) ?? ""}
           onChange={(e) => mudar(e.target.value)}
-          className={CAMPO}
+          className={CAMPO_CHEIO}
         >
           <option value="">Selecione</option>
           {UFS.map((u) => (

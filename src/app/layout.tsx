@@ -2,16 +2,16 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Confina Brasil",
-  description: "Coleta de dados das visitas da expedição Confina Brasil",
-  appleWebApp: { capable: true, title: "Confina Brasil" },
+  title: "Scot Expedições",
+  description: "Cadastro de propriedades e coleta de dados das expedições da Scot",
+  appleWebApp: { capable: true, title: "Scot Expedições" },
   icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#166534",
+  themeColor: "#10110e",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -3,11 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { CAMPO } from "@/components/campo";
 import { iniciaisDoNome, normalizarIniciais } from "@/lib/texto";
 import type { Papel, Perfil } from "@/lib/tipos";
-
-const CAMPO =
-  "min-h-14 rounded-xl border border-line bg-white px-4 text-lg font-normal focus:border-brand-600 focus:outline-2 focus:outline-brand-600 disabled:bg-surface disabled:text-ink-soft";
 
 export function LinhaUsuario({
   usuario,

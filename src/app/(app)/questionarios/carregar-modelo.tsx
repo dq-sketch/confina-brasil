@@ -15,10 +15,24 @@ export function CarregarModelo() {
     setCarregando(true);
     try {
       const supabase = createClient();
+      const { data: exp, error: e0 } = await supabase
+        .from("expedicoes")
+        .select("id")
+        .eq("nome", "Confina Brasil")
+        .maybeSingle();
+      if (e0) throw e0;
+      if (!exp) {
+        setErro(
+          "A expedição Confina Brasil não foi encontrada. Confira se o SQL da Etapa 1 (0005) foi executado no Supabase.",
+        );
+        return;
+      }
+
       const { data: q, error: e1 } = await supabase
         .from("questionarios")
         .insert({
           nome: "Confina Brasil 2026 — Questionário de avaliação estratégico (in loco)",
+          expedicao_id: exp.id,
         })
         .select("id")
         .single();

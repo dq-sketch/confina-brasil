@@ -1,6 +1,8 @@
 @AGENTS.md
 
-# Confina Brasil — contexto do projeto (leia antes de qualquer tarefa)
+# Scot Expedições (antes “Confina Brasil”) — contexto do projeto (leia antes de qualquer tarefa)
+
+Nome provisório da plataforma: **Scot Expedições** (fácil de trocar: manifesto, `layout.tsx`, cabeçalho e login). “Confina Brasil” agora é só o nome de uma das expedições.
 
 ## Quem é o usuário e como trabalhar com ele
 - Não é programador. Responda sempre em **português do Brasil**, em linguagem simples.
@@ -11,10 +13,12 @@
   como arquivo novo em `supabase/migrations/` e explique como executar (uma vez, em query vazia).
 
 ## O que é a plataforma
-Plataforma web interna (PWA) para técnicos da expedição **Confina Brasil** coletarem dados em
-visitas a propriedades rurais, em **tablets Android**, **sem depender de internet**. Também é
-usada em computador pelo escritório. Futuramente deve virar um **hub do Confina Brasil**
-(relatórios, painéis, áreas por perfil, outras edições), então a arquitetura precisa crescer.
+**Leia `docs/visao-da-plataforma.md`: é a referência permanente da visão, da arquitetura e da importação.**
+Em resumo: CRM interno e ambiente de inteligência de dados das expedições da empresa (Confina Brasil, Circuito Cria,
+Ordenha Brasil e futuras). Cadastro **único** de propriedades; expedições, edições e visitas separadas; coleta em tablets
+**offline** (área `/campo`, leve) e área administrativa completa (mapa, histórico, análises, exportações). Indicadores gerados
+automaticamente a partir das respostas, atualizados conforme os tablets sincronizam. Prioridade absoluta: estabilidade e
+segurança da coleta. Nenhuma funcionalidade do documento é "extra": tudo é um só projeto, entregue por etapas.
 
 ## Stack e serviços (todos de propriedade da empresa)
 - Next.js (App Router, versão recente — leia `node_modules/next/dist/docs/` antes de usar APIs), React, Tailwind 4.
@@ -42,6 +46,13 @@ usada em computador pelo escritório. Futuramente deve virar um **hub do Confina
 - Planilha geral de propriedades: botão do admin (já existe). Futuro: integração com Excel/SharePoint (Power Automate ou Microsoft Graph).
 - Camadas de proteção dos dados: tablet → servidor (backup diário) → Excel por visita → exportação geral.
 - Conceito de **"edição"** (ex.: Confina Brasil 2026) deve ligar visitas e questionários, para permitir 2027 etc.
+- **Separar sempre** propriedade (cadastro único) · expedição · edição · visita. "Participou da edição X" é derivado das visitas.
+- **Contatos** em tabela própria, ligados à propriedade com ordem (1 principal, 2 secundário…); no questionário, caixa "este é o
+  melhor contato" promove a pessoa e rebaixa as anteriores (nunca descarta; guarda datas). Responsável pelo relacionamento = funcionário
+  da empresa (campo diferente do contato na fazenda). Técnico que sai fica inativo, nunca é apagado.
+- **Indicadores**: denominador = propriedades que responderam a pergunta; médias só com valores válidos; distinguir respondentes,
+  propriedades com a característica e citações; sempre mostrar o n. Detalhes no documento de visão.
+- **Dados pessoais** (planilhas de propriedades/contatos) nunca vão para o repositório; importação por tela de admin, com prévia.
 - Tablets Android + Chrome. Offline é requisito central: guardar rascunhos no tablet (IndexedDB), sincronizar ao voltar a internet,
   nunca duplicar dados no reenvio (ids gerados no cliente).
 
@@ -49,21 +60,46 @@ usada em computador pelo escritório. Futuramente deve virar um **hub do Confina
 - Etapa 1 (fundação, login, PWA) ✔
 - Etapa 2 (propriedades com localização, planilha geral, usuários com iniciais) ✔
 - Etapa 3a (modelo de perguntas, tela de preenchimento por seções, questionário Confina 2026 com 85 perguntas, só teste/admin) ✔
+- Etapa 3b-1 (editor administrativo: textos, ordem, obrigatórias, alternativas, adicionar/remover perguntas e seções, criar questionário
+  do zero ou copiando outro, nova versão, publicar) ✔ — código pronto; **falta o usuário aplicar `0004` e rodar o roteiro de teste**
+  (`docs/superpowers/plans/2026-12-15-roteiro-de-teste-3b1.md`).
 - SQL aplicado no Supabase: `0001_base.sql`, `0002_iniciais.sql`, `0003_questionarios.sql`.
-- Pendente (ordem recomendada): **3b editor administrativo de perguntas** → **4 visitas offline + sincronização + Excel/WhatsApp**
-  → 5 consulta geral e exportação completa → importação das ~700 propriedades → 6 publicação com domínio próprio e teste de campo
-  (tablets reais, modo avião) → pagos (Vercel/Supabase) → integração SharePoint.
+  `0004_proteger_versoes_publicadas.sql` (impede excluir versão publicada): o usuário informou que já executou (confirmar com `select tgname from pg_trigger where tgname = 'versao_publicada_nao_exclui';`).
+  `0005_expedicoes_visitas_contatos.sql` (Etapa 1a: expedições, edições, visitas, contatos com ordem e histórico, responsável pelo
+  relacionamento, colunas novas em propriedades): o usuário informou que já executou. Testado em PostgreSQL real com RLS.
+  Decisão: **todos os usuários acessam todas as expedições** (sem restrição por expedição).
+- Etapa 1a (base do banco, `0005`) ✔ · Etapa 1b (identidade visual Scot, menu novo Início · Propriedades · Expedições · Administração, páginas
+  de expedições, questionário ligado a uma expedição) ✔ — código pronto; **falta o usuário rodar o roteiro**
+  (`docs/superpowers/plans/2026-12-15-roteiro-de-teste-1b.md`) e conferir o ícone no tablet.
+- Visão ampliada aprovada em 2026-12-15 (ver `docs/visao-da-plataforma.md`). Base histórica: planilha com 751 propriedades (IDs 1–761,
+  próximo código 762); respostas de anos anteriores adiadas.
+- Pendente (ordem aprovada, cada etapa validada antes da próxima): ~~1 base nova do banco e menu novo~~ (feita) → **2 importação da base histórica** (tela do admin, com prévia) → **3 visitas e coleta** na área de campo
+  → **4 offline e sincronização** (teste em tablet real, modo avião) → **5 localização (links→coordenadas) e tela inicial com mapa**
+  → **6 indicadores, análises e exportações** → **3b-2 editor de tabelas/regras** (quando for preciso criar os questionários do Circuito Cria
+  e da Ordenha Brasil) → **publicação em produção** (domínio, Vercel e Supabase pagos, teste de campo) → SharePoint.
 
 ## Estrutura do código
-- `src/app/login` login; `src/app/(app)/` telas autenticadas (início, `propriedades`, `usuarios`, `questionarios`); `src/proxy.ts` protege rotas.
+- `src/app/login` login; `src/app/(app)/` telas autenticadas (início, `propriedades`, `expedicoes` e `expedicoes/[slug]`, `administracao` (admin; leva a
+  `questionarios` e `usuarios`)); `src/proxy.ts` protege rotas. `src/app/(app)/cabecalho.tsx` + `menu.tsx` = cabeçalho e menu (item ativo por `src/lib/menu.ts`).
 - `src/lib/supabase/{client,server}.ts` acesso ao banco; `src/lib/perfil.ts` perfil logado.
 - `src/lib/questionario/` `tipos.ts` (modelo), `logica.ts` (condições, validação, somas), `modelo-confina-2026.ts` (questionário inicial).
+- `src/lib/questionario/edicao.ts` (funções puras do editor: ids, criar, mover, remover, dependências de regras, conferir para publicar, renumerar)
+  e `repositorio.ts` (gravação no Supabase: criar, copiar, nova versão, salvar rascunho, publicar, excluir).
+  Ids novos são `p_/s_/o_` + 8 hex, nunca reutilizados nem alterados; ids de alternativa são únicos só dentro da pergunta.
 - `src/components/questionario/` `controles.tsx` (campos para tablet) e `preenchimento.tsx` (seções, conferência).
+- `src/lib/expedicoes.ts` (`slugDeNome`, `marcaDaExpedicao`: logo por slug; expedição sem registro → visual neutro Scot e sem logo, nunca quebra),
+  `src/lib/cores.ts` (`contraste`), `src/components/expedicoes.tsx` (`CartaoExpedicao`, `FaixaExpedicao`, `AtalhoEmBreve`), logos em `public/marcas/`.
+- `src/components/campo.ts` (`CAMPO`, visual de campo compartilhado) e `src/components/confirmacao.tsx` (janela de confirmação).
+- `src/app/(app)/questionarios/[versaoId]/editar/` editor (admin; versão publicada redireciona para `/testar`).
 - `testes/` testes de lógica: `npm run testar`. Rode antes de enviar mudanças. Use também `npm run lint` e `npm run build`.
 
 ## Convenções
 - Nomes de domínio em português (`propriedades`, `perfis`, `questionario_versoes`). Textos da interface em português.
 - Telas para tablet: alvos de toque grandes (`min-h-14`), texto grande, alto contraste. Valores visuais em `src/app/globals.css` (`@theme`).
-- Há classes de campo repetidas em alguns arquivos (`CAMPO`); centralizar quando houver mais telas (planejado na 3b).
+- **Cores e contraste** (testado por `testes/tema.mts`, que lê o próprio `globals.css`): `brand-*` = tons da Scot (preto/ouro); cada expedição tem cor
+  só no CSS (`[data-expedicao="slug"]` → `exp-forte|exp-suave|exp-destaque`; nunca hex em `.tsx`). **Ouro, bege e rosa nunca são cor de texto sobre
+  fundo claro** (contraste 1,7–2,6:1); cor forte como texto/botão ≥ 4,5:1 contra branco; bordas/foco ≥ 3:1. Logos sempre sobre fundo branco.
+  Expedição nova: acrescentar slug em `src/lib/expedicoes.ts` (logo) e um bloco no CSS (cores) — sem isso ela usa o visual neutro.
+- Classe de campo compartilhada: `CAMPO` em `src/components/campo.ts`. `login-form.tsx` e a busca de `propriedades/lista.tsx` mantêm variantes próprias.
 - Mudou o banco? Novo arquivo em `supabase/migrations/`, nunca editar os já executados.
 - Segurança vem das regras RLS do banco; toda tabela nova precisa de RLS e `grant` explícito.

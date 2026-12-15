@@ -2,20 +2,53 @@
 
 /* Valores compartilhados do visual — um único lugar para ajustar cores e tipografia. */
 @theme {
-  --color-brand-50: #f0fdf4;
-  --color-brand-100: #dcfce7;
-  --color-brand-600: #16a34a;
-  --color-brand-700: #166534;
-  --color-brand-800: #14532d;
-  --color-ink: #1c1917;
-  --color-ink-soft: #57534e;
-  --color-line: #d6d3d1;
-  --color-surface: #fafaf9;
+  --color-brand-50: #fdf6e8;
+  --color-brand-100: #f9e8c6;
+  --color-brand-600: #b87a1d;
+  --color-brand-700: #10110e;
+  --color-brand-800: #2b2a26;
+  --color-ink: #10110e;
+  --color-ink-soft: #4d4945;
+  --color-line: #ddd8d0;
+  --color-surface: #faf8f5;
   --color-danger: #b91c1c;
   --color-danger-soft: #fef2f2;
+  /* Cores da marca Scot: ouro só como detalhe (nunca como texto sobre claro). */
+  --color-scot-ouro: #efb663;
+  --color-scot-azul: #2f7e9b;
   --font-sans:
     system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     sans-serif;
+}
+
+/* Cor de cada expedição. Fora de uma expedição vale o visual neutro da Scot.
+   Uso: <div data-expedicao="confina-brasil"> e classes bg-/text-/border-exp-forte|suave|destaque.
+   Forte = texto e botões (contraste testado); suave = fundos; destaque = só detalhes e fundos de selo. */
+:root {
+  --exp-forte: #10110e;
+  --exp-suave: #f4f2ee;
+  --exp-destaque: #efb663;
+}
+[data-expedicao="confina-brasil"] {
+  --exp-forte: #1f4836;
+  --exp-suave: #e7efe9;
+  --exp-destaque: #d39136;
+}
+[data-expedicao="circuito-cria"] {
+  --exp-forte: #333333;
+  --exp-suave: #f4efe6;
+  --exp-destaque: #cfc1aa;
+}
+[data-expedicao="ordenha-brasil"] {
+  --exp-forte: #4a2679;
+  --exp-suave: #f1edf8;
+  --exp-destaque: #f2a7a8;
+}
+
+@theme inline {
+  --color-exp-forte: var(--exp-forte);
+  --color-exp-suave: var(--exp-suave);
+  --color-exp-destaque: var(--exp-destaque);
 }
 
 body {
