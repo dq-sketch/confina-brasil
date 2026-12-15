@@ -62,7 +62,10 @@ segurança da coleta. Nenhuma funcionalidade do documento é "extra": tudo é um
   do zero ou copiando outro, nova versão, publicar) ✔ — código pronto; **falta o usuário aplicar `0004` e rodar o roteiro de teste**
   (`docs/superpowers/plans/2026-12-15-roteiro-de-teste-3b1.md`).
 - SQL aplicado no Supabase: `0001_base.sql`, `0002_iniciais.sql`, `0003_questionarios.sql`.
-  **A aplicar:** `0004_proteger_versoes_publicadas.sql` (impede excluir versão publicada).
+  `0004_proteger_versoes_publicadas.sql` (impede excluir versão publicada): o usuário informou que já executou (confirmar com `select tgname from pg_trigger where tgname = 'versao_publicada_nao_exclui';`).
+  **A aplicar:** `0005_expedicoes_visitas_contatos.sql` (Etapa 1a: expedições, edições, visitas, contatos com ordem e histórico,
+  responsável pelo relacionamento, colunas novas em propriedades). Testado em PostgreSQL real com RLS. Decisão: **todos os usuários
+  acessam todas as expedições** (sem restrição por expedição).
 - Visão ampliada aprovada em 2026-12-15 (ver `docs/visao-da-plataforma.md`). Base histórica: planilha com 751 propriedades (IDs 1–761,
   próximo código 762); respostas de anos anteriores adiadas.
 - Pendente (ordem aprovada, cada etapa validada antes da próxima): **1 base nova do banco** (expedições, edições, visitas, contatos,
