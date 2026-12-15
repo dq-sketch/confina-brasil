@@ -7,4 +7,5 @@ await import("./edicao.mts");
 await import("./repositorio.mts");
 await import("./expedicoes.mts");
 await import("./tema.mts");
+await import("./menu.mts");
 console.log("Todos os testes passaram.");
