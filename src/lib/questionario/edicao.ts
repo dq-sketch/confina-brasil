@@ -160,3 +160,70 @@ export function alterarPergunta(
 export function alterarSecao(q: Questionario, id: string, fn: (s: Secao) => Secao): Questionario {
   return { ...q, secoes: q.secoes.map((s) => (s.id === id ? fn(s) : s)) };
 }
+
+// ---------- dependências e remoção ----------
+export type Remocao =
+  | { tipo: "pergunta"; id: string }
+  | { tipo: "secao"; id: string }
+  | { tipo: "opcao"; perguntaId: string; opcaoId: string };
+
+export type Dependente = { id: string; numero?: string; enunciado: string };
+
+function todas(q: Questionario): Pergunta[] {
+  return q.secoes.flatMap((s) => achatar(s.perguntas));
+}
+
+// Ids das perguntas que deixam de existir com a remoção (inclui sub-perguntas de blocos).
+function idsRemovidos(q: Questionario, r: Remocao): Set<string> {
+  if (r.tipo === "opcao") return new Set();
+  if (r.tipo === "secao") {
+    const secao = q.secoes.find((s) => s.id === r.id);
+    return new Set(achatar(secao?.perguntas ?? []).map((p) => p.id));
+  }
+  const alvo = todas(q).find((p) => p.id === r.id);
+  return new Set(achatar(alvo ? [alvo] : []).map((p) => p.id));
+}
+
+// Perguntas que continuam existindo e cuja regra "mostrar só se..." usa o que será removido.
+export function dependentesDe(q: Questionario, r: Remocao): Dependente[] {
+  const removidos = idsRemovidos(q, r);
+  return todas(q)
+    .filter((p) => {
+      if (removidos.has(p.id) || !p.exibirSe) return false;
+      if (r.tipo === "opcao") return p.exibirSe.pergunta === r.perguntaId && p.exibirSe.valor === r.opcaoId;
+      return removidos.has(p.exibirSe.pergunta);
+    })
+    .map((p) => ({ id: p.id, numero: p.numero, enunciado: p.enunciado }));
+}
+
+function retirar(lista: Pergunta[], id: string): Pergunta[] {
+  return lista
+    .filter((p) => p.id !== id)
+    .map((p) => (p.tipo === "bloco" ? { ...p, subperguntas: retirar(p.subperguntas, id) } : p));
+}
+
+// Remove o item e apaga a regra "mostrar só se..." das perguntas que dependiam dele
+// (elas passam a aparecer sempre). A tela avisa quem são antes de chamar esta função.
+export function remover(q: Questionario, r: Remocao): Questionario {
+  const dependentes = dependentesDe(q, r).map((d) => d.id);
+
+  let resultado: Questionario;
+  if (r.tipo === "secao") {
+    resultado = { ...q, secoes: q.secoes.filter((s) => s.id !== r.id) };
+  } else if (r.tipo === "pergunta") {
+    resultado = { ...q, secoes: q.secoes.map((s) => ({ ...s, perguntas: retirar(s.perguntas, r.id) })) };
+  } else {
+    resultado = alterarPergunta(q, r.perguntaId, (p) =>
+      "opcoes" in p ? { ...p, opcoes: p.opcoes.filter((o) => o.id !== r.opcaoId) } : p,
+    );
+  }
+
+  for (const id of dependentes) {
+    resultado = alterarPergunta(resultado, id, (p) => {
+      const copia = { ...p };
+      delete copia.exibirSe;
+      return copia;
+    });
+  }
+  return resultado;
+}

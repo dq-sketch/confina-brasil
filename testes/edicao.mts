@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { MODELO_CONFINA_2026 as Q } from "../src/lib/questionario/modelo-confina-2026.ts";
 import { todasAsPerguntas } from "../src/lib/questionario/logica.ts";
-import type { Opcao } from "../src/lib/questionario/tipos.ts";
+import type { Opcao, Questionario } from "../src/lib/questionario/tipos.ts";
 import {
   ROTULO_TIPO,
   TIPOS_CRIAVEIS,
@@ -11,10 +11,12 @@ import {
   alterarSecao,
   criarOpcao,
   criarPergunta,
+  dependentesDe,
   idsGlobais,
   moverItem,
   novoId,
   questionarioVazio,
+  remover,
 } from "../src/lib/questionario/edicao.ts";
 
 // ---------- ids ----------
@@ -122,6 +124,92 @@ import {
   assert.equal(s.secoes.find((x) => x.id === "parte2")!.titulo, "Novo título");
   assert.deepEqual(s.secoes.map((x) => x.id), Q.secoes.map((x) => x.id));
 }
+
+// ---------- dependências e remoção ----------
+// Questionário pequeno, reaproveitado por outros testes: uma regra aponta para
+// sub-pergunta de bloco (c1) e outra para uma alternativa (c2), ambas de outra seção.
+const SINTETICO: Questionario = {
+  secoes: [
+    {
+      id: "A",
+      titulo: "A",
+      perguntas: [
+        { id: "a1", enunciado: "A1", tipo: "escolhaUnica", opcoes: [{ id: "o1", rotulo: "Sim" }, { id: "o2", rotulo: "Não" }] },
+        { id: "bl", enunciado: "Bloco", tipo: "bloco", subperguntas: [{ id: "b1", enunciado: "B1", tipo: "texto" }] },
+      ],
+    },
+    {
+      id: "B",
+      titulo: "B",
+      perguntas: [
+        { id: "c1", enunciado: "C1", tipo: "texto", exibirSe: { pergunta: "b1", op: "preenchida" } },
+        { id: "c2", enunciado: "C2", tipo: "texto", exibirSe: { pergunta: "a1", op: "igual", valor: "o1" } },
+      ],
+    },
+  ],
+};
+const achar = (q: Questionario, id: string) => todasAsPerguntas(q).find((p) => p.id === id);
+const antesDeRemover = structuredClone(Q);
+
+assert.deepEqual(dependentesDe(Q, { tipo: "pergunta", id: "q4_10" }).map((d) => d.id), ["q4_10_1", "q4_10_2", "q4_10_3"]);
+assert.deepEqual(dependentesDe(Q, { tipo: "pergunta", id: "q4_14" }).map((d) => d.id), ["q4_15"]);
+assert.deepEqual(dependentesDe(Q, { tipo: "pergunta", id: "q2_8_1" }), []);
+assert.ok(dependentesDe(Q, { tipo: "pergunta", id: "q4_14" })[0].enunciado.length > 0, "dependente traz o enunciado para o aviso");
+
+assert.deepEqual(dependentesDe(Q, { tipo: "opcao", perguntaId: "q2_8", opcaoId: "o2" }).map((d) => d.id), ["q2_8_1"]);
+assert.deepEqual(dependentesDe(Q, { tipo: "opcao", perguntaId: "q2_8", opcaoId: "o1" }), []);
+
+{
+  const r = remover(Q, { tipo: "pergunta", id: "q4_10" });
+  assert.equal(achar(r, "q4_10"), undefined, "pergunta removida");
+  for (const id of ["q4_10_1", "q4_10_2", "q4_10_3"]) {
+    assert.ok(achar(r, id), `${id} continua existindo`);
+    assert.equal(achar(r, id)!.exibirSe, undefined, `${id} perdeu a regra`);
+  }
+  assert.equal(todasAsPerguntas(r).length, todasAsPerguntas(Q).length - 1);
+  assert.ok(achar(r, "q4_15")!.exibirSe, "regras de outras perguntas ficam");
+}
+
+{
+  const r = remover(Q, { tipo: "opcao", perguntaId: "q2_8", opcaoId: "o2" });
+  const p = achar(r, "q2_8")!;
+  assert.ok(p.tipo === "escolhaUnica" && p.opcoes.map((o) => o.id).join() === "o1");
+  assert.equal(achar(r, "q2_8_1")!.exibirSe, undefined, "regra que usava a alternativa foi removida");
+  assert.ok(achar(r, "q4_15")!.exibirSe, "outras regras ficam");
+}
+
+{
+  const sem2 = achar(remover(Q, { tipo: "opcao", perguntaId: "q4_14", opcaoId: "o2" }), "q4_14")!;
+  assert.ok(sem2.tipo === "multiplaEscolha" && sem2.opcoes.map((o) => o.id).join() === "o1,o3,o4", "as demais alternativas mantêm o código e a ordem");
+  const r = remover(Q, { tipo: "opcao", perguntaId: "q4_14", opcaoId: "o2" });
+  assert.ok(achar(r, "q4_15")!.exibirSe, "regra de q4_15 usa o3, que não foi removida");
+  const r3 = remover(Q, { tipo: "opcao", perguntaId: "q4_14", opcaoId: "o3" });
+  assert.equal(achar(r3, "q4_15")!.exibirSe, undefined, "regra de q4_15 usava o3");
+}
+
+// regras que vêm de outra seção e que apontam para sub-pergunta de bloco
+{
+  assert.deepEqual(dependentesDe(SINTETICO, { tipo: "secao", id: "A" }).map((d) => d.id), ["c1", "c2"]);
+  assert.deepEqual(dependentesDe(SINTETICO, { tipo: "pergunta", id: "bl" }).map((d) => d.id), ["c1"], "sub-pergunta do bloco removido conta");
+  assert.deepEqual(dependentesDe(SINTETICO, { tipo: "pergunta", id: "b1" }).map((d) => d.id), ["c1"]);
+
+  const r = remover(SINTETICO, { tipo: "secao", id: "A" });
+  assert.deepEqual(r.secoes.map((s) => s.id), ["B"]);
+  assert.equal(achar(r, "c1")!.exibirSe, undefined);
+  assert.equal(achar(r, "c2")!.exibirSe, undefined);
+
+  const rb = remover(SINTETICO, { tipo: "pergunta", id: "bl" });
+  assert.equal(achar(rb, "b1"), undefined, "sub-pergunta some junto com o bloco");
+  assert.equal(achar(rb, "c1")!.exibirSe, undefined);
+  assert.ok(achar(rb, "c2")!.exibirSe, "c2 usa a1, que ficou");
+
+  // dependente que está DENTRO da seção removida não entra no aviso
+  const add = adicionarPergunta(SINTETICO, "A", "texto");
+  const comD = alterarPergunta(add.q, add.id, (p) => ({ ...p, exibirSe: { pergunta: "a1", op: "preenchida" } }));
+  assert.deepEqual(dependentesDe(comD, { tipo: "secao", id: "A" }).map((d) => d.id), ["c1", "c2"]);
+}
+
+assert.deepEqual(Q, antesDeRemover, "o questionário original nunca é alterado");
 
 // ---------- rótulos de tipo ----------
 for (const p of todasAsPerguntas(Q)) assert.ok(ROTULO_TIPO[p.tipo], `ROTULO_TIPO cobre o tipo ${p.tipo}`);
