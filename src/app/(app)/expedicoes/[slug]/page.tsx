@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getPerfilAtual } from "@/lib/perfil";
-import { marcaDaExpedicao, slugDeNome } from "@/lib/expedicoes";
+import { marcaComSlug, slugsDasExpedicoes } from "@/lib/expedicoes";
 import { AtalhoEmBreve, FaixaExpedicao } from "@/components/expedicoes";
 
 type Edicao = { ano: number; nome: string; ativa: boolean };
@@ -32,10 +32,12 @@ export default async function PaginaExpedicao({
   );
   if (erroExpedicoes) return aviso;
 
-  const expedicao = (todas ?? []).find((e) => slugDeNome(e.nome) === slug);
+  // Mesma regra de endereços da lista (inclui expedições com nomes parecidos).
+  const slugs = slugsDasExpedicoes(todas ?? []);
+  const expedicao = (todas ?? []).find((e) => slugs.get(e.id) === slug);
   if (!expedicao) notFound();
 
-  const marca = marcaDaExpedicao(expedicao.nome);
+  const marca = marcaComSlug(expedicao.nome, slug);
   const perfil = await getPerfilAtual();
   const admin = perfil?.papel === "admin";
 

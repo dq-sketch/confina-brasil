@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { marcaDaExpedicao, textoEdicoes } from "@/lib/expedicoes";
+import { marcaComSlug, slugsDasExpedicoes, textoEdicoes } from "@/lib/expedicoes";
 import { CartaoExpedicao } from "@/components/expedicoes";
 
 type Linha = { id: string; nome: string; edicoes: { ano: number }[] };
@@ -13,6 +13,7 @@ export default async function PaginaExpedicoes() {
     .order("ordem");
 
   const expedicoes = (data ?? []) as Linha[];
+  const slugs = slugsDasExpedicoes(expedicoes);
 
   return (
     <>
@@ -36,7 +37,7 @@ export default async function PaginaExpedicoes() {
           {expedicoes.map((e) => (
             <CartaoExpedicao
               key={e.id}
-              marca={marcaDaExpedicao(e.nome)}
+              marca={marcaComSlug(e.nome, slugs.get(e.id) ?? "")}
               resumo={textoEdicoes(e.edicoes.map((x) => x.ano))}
             />
           ))}

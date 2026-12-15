@@ -40,3 +40,30 @@ export function textoEdicoes(anos: number[]): string {
   if (anos.length === 1) return `1 edição · ${desde}`;
   return `${anos.length} edições · desde ${desde}`;
 }
+
+// Dois nomes podem gerar o mesmo endereço ("Confina Brasil" e "confina-brasil"), e nomes sem letras
+// latinas geram endereço vazio. A primeira mantém o endereço limpo; as demais ganham um sufixo do id.
+export function slugsDasExpedicoes(
+  expedicoes: { id: string; nome: string }[],
+): Map<string, string> {
+  const usados = new Set<string>();
+  const resultado = new Map<string, string>();
+  for (const { id, nome } of expedicoes) {
+    const base = slugDeNome(nome);
+    let slug = base;
+    if (slug === "" || usados.has(slug)) {
+      slug = `${base || "expedicao"}-${id.replace(/[^a-z0-9]/gi, "").slice(0, 6).toLowerCase()}`;
+    }
+    usados.add(slug);
+    resultado.set(id, slug);
+  }
+  return resultado;
+}
+
+// Marca da expedição com o endereço já resolvido. Se o endereço não é o do nome, a expedição
+// é uma repetida: visual neutro e sem a logo da outra.
+export function marcaComSlug(nome: string, slug: string): MarcaExpedicao {
+  const marca = marcaDaExpedicao(nome);
+  if (marca.slug === slug) return marca;
+  return { slug, rotulo: nome.trim(), logo: null };
+}
