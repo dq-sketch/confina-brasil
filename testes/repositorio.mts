@@ -4,6 +4,7 @@ import {
   criarQuestionario,
   duplicarQuestionario,
   exigirLinhas,
+  mensagemDeErro,
   proximoNumero,
   renomearQuestionario,
   versaoDeOrigem,
@@ -37,5 +38,10 @@ await assert.rejects(renomearQuestionario(semBanco, "id", { nome: " \t " }), err
 // Número da nova versão: maior número + 1.
 assert.equal(proximoNumero([]), 1);
 assert.equal(proximoNumero([{ numero: 1 }, { numero: 3 }]), 4);
+
+// Mensagem para a tela: a do ErroEdicao; qualquer outro erro vira a mensagem padrão.
+assert.equal(mensagemDeErro(new ErroEdicao("clara"), "padrão"), "clara");
+assert.equal(mensagemDeErro(new Error("técnico"), "padrão"), "padrão");
+assert.equal(mensagemDeErro("texto solto", "padrão"), "padrão");
 
 console.log("ok");

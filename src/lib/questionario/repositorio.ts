@@ -18,6 +18,11 @@ export class ErroEdicao extends Error {
   }
 }
 
+// Texto para mostrar ao usuário: a mensagem do ErroEdicao, ou a padrão para qualquer outro erro.
+export function mensagemDeErro(e: unknown, padrao: string): string {
+  return e instanceof ErroEdicao ? e.message : padrao;
+}
+
 export function exigirLinhas(dados: unknown[] | null, minimo: number, mensagem: string): void {
   if (!dados || dados.length < minimo) throw new ErroEdicao(mensagem);
 }

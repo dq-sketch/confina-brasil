@@ -1,9 +1,11 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getPerfilAtual } from "@/lib/perfil";
 import { dataBr } from "@/lib/datas";
 import { CarregarModelo } from "./carregar-modelo";
+import { NovoQuestionario } from "./novo-questionario";
+import { AcoesVersao } from "./acoes-versao";
+import { AcoesQuestionario } from "./acoes-questionario";
 
 type Versao = {
   id: string;
@@ -37,8 +39,9 @@ export default async function PaginaQuestionarios() {
     <>
       <h1 className="text-3xl font-bold">Questionários</h1>
       <p className="mt-2 text-lg text-ink-soft">
-        Cada questionário tem versões. Uma versão publicada não muda mais, o que
-        protege as respostas já coletadas.
+        Cada questionário tem versões. Uma versão publicada não muda mais e não pode ser
+        excluída, o que protege as respostas já coletadas. Para mudar algo, crie uma nova
+        versão (rascunho), edite e publique.
       </p>
 
       {error ? (
@@ -49,39 +52,62 @@ export default async function PaginaQuestionarios() {
           Não foi possível carregar os questionários. Confira se o SQL da Etapa 3
           foi executado no Supabase.
         </p>
-      ) : questionarios.length === 0 ? (
-        <CarregarModelo />
       ) : (
-        <ul className="mt-6 flex flex-col gap-4">
-          {questionarios.map((q) => (
-            <li key={q.id} className="rounded-2xl border border-line bg-white p-5">
-              <h2 className="text-xl font-semibold">{q.nome}</h2>
-              <ul className="mt-3 flex flex-col gap-2">
-                {[...q.versoes]
-                  .sort((a, b) => b.numero - a.numero)
-                  .map((v) => (
-                    <li
-                      key={v.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3"
-                    >
-                      <span className="text-lg">
-                        Versão {v.numero} ·{" "}
-                        {v.publicada
-                          ? `publicada em ${dataBr(v.publicada_em ?? v.criado_em)}`
-                          : "rascunho"}
-                      </span>
-                      <Link
-                        href={`/questionarios/${v.id}/testar`}
-                        className="flex min-h-12 items-center rounded-xl bg-brand-700 px-5 text-base font-semibold text-white hover:bg-brand-800"
-                      >
-                        Abrir para teste
-                      </Link>
-                    </li>
-                  ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
+        <>
+          <NovoQuestionario
+            existentes={questionarios.map((q) => ({ id: q.id, nome: q.nome }))}
+          />
+
+          {questionarios.length === 0 ? (
+            <CarregarModelo />
+          ) : (
+            <ul className="mt-6 flex flex-col gap-4">
+              {questionarios.map((q) => {
+                const haRascunho = q.versoes.some((v) => !v.publicada);
+                const publicadas = q.versoes.filter((v) => v.publicada);
+                const ultimaPublicada = Math.max(0, ...publicadas.map((v) => v.numero));
+                return (
+                  <li key={q.id} className="rounded-2xl border border-line bg-white p-5">
+                    <h2 className="text-xl font-semibold">{q.nome}</h2>
+                    {q.descricao && (
+                      <p className="mt-1 text-base text-ink-soft">{q.descricao}</p>
+                    )}
+                    <AcoesQuestionario
+                      id={q.id}
+                      nome={q.nome}
+                      descricao={q.descricao}
+                      temPublicada={publicadas.length > 0}
+                    />
+                    <ul className="mt-4 flex flex-col gap-2">
+                      {[...q.versoes]
+                        .sort((a, b) => b.numero - a.numero)
+                        .map((v) => (
+                          <li
+                            key={v.id}
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3"
+                          >
+                            <span className="text-lg">
+                              Versão {v.numero} ·{" "}
+                              {v.publicada
+                                ? `publicada em ${dataBr(v.publicada_em ?? v.criado_em)}`
+                                : "rascunho"}
+                            </span>
+                            <AcoesVersao
+                              versaoId={v.id}
+                              questionarioId={q.id}
+                              publicada={v.publicada}
+                              haRascunho={haRascunho}
+                              ehUltimaPublicada={v.publicada && v.numero === ultimaPublicada}
+                            />
+                          </li>
+                        ))}
+                    </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
     </>
   );
