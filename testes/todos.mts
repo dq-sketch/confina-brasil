@@ -10,4 +10,5 @@ await import("./tema.mts");
 await import("./menu.mts");
 await import("./importacao-normalizar.mts");
 await import("./importacao-planilha.mts");
+await import("./importacao-montar.mts");
 console.log("Todos os testes passaram.");
