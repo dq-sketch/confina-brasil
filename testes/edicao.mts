@@ -10,6 +10,7 @@ import {
   alterarPergunta,
   alterarSecao,
   criarOpcao,
+  conferirParaPublicar,
   criarPergunta,
   dependentesDe,
   idsGlobais,
@@ -17,6 +18,7 @@ import {
   novoId,
   questionarioVazio,
   remover,
+  renumerar,
 } from "../src/lib/questionario/edicao.ts";
 
 // ---------- ids ----------
@@ -210,6 +212,97 @@ assert.deepEqual(dependentesDe(Q, { tipo: "opcao", perguntaId: "q2_8", opcaoId: 
 }
 
 assert.deepEqual(Q, antesDeRemover, "o questionário original nunca é alterado");
+
+// ---------- conferência para publicar ----------
+assert.deepEqual(conferirParaPublicar(Q), [], "o Confina 2026 pode ser publicado (ids de alternativa repetidos entre perguntas são normais)");
+assert.deepEqual(conferirParaPublicar(SINTETICO), []);
+
+{
+  const vazio = conferirParaPublicar(questionarioVazio());
+  assert.equal(vazio.length, 1);
+  assert.match(vazio[0].mensagem, /nenhuma pergunta/);
+
+  const base = questionarioVazio();
+  const secId = base.secoes[0].id;
+  const add = adicionarPergunta(base, secId, "texto");
+  const semEnunciado = conferirParaPublicar(add.q);
+  assert.equal(semEnunciado.length, 1);
+  assert.equal(semEnunciado[0].perguntaId, add.id);
+  assert.match(semEnunciado[0].mensagem, /enunciado/);
+  const soEspacos = alterarPergunta(add.q, add.id, (p) => ({ ...p, enunciado: "   " }));
+  assert.equal(conferirParaPublicar(soEspacos).length, 1, "enunciado só com espaços também vale como vazio");
+  const ok = alterarPergunta(add.q, add.id, (p) => ({ ...p, enunciado: "Qual o nome?" }));
+  assert.deepEqual(conferirParaPublicar(ok), []);
+
+  // escolha: alternativas sem texto e menos de 2 alternativas
+  const esc = adicionarPergunta(base, secId, "escolhaUnica");
+  const comEnunciado = alterarPergunta(esc.q, esc.id, (p) => ({ ...p, enunciado: "Escolha?" }));
+  const semTexto = conferirParaPublicar(comEnunciado);
+  assert.ok(semTexto.length >= 1 && semTexto.every((x) => x.perguntaId === esc.id && /alternativa/.test(x.mensagem)));
+  const preenchida = alterarPergunta(comEnunciado, esc.id, (p) =>
+    p.tipo === "escolhaUnica" ? { ...p, opcoes: p.opcoes.map((o, i) => ({ ...o, rotulo: i ? "B" : "A" })) } : p,
+  );
+  assert.deepEqual(conferirParaPublicar(preenchida), []);
+  const umaSo = remover(preenchida, { tipo: "opcao", perguntaId: esc.id, opcaoId: (achar(preenchida, esc.id) as { opcoes: Opcao[] }).opcoes[0].id });
+  const uma = conferirParaPublicar(umaSo);
+  assert.equal(uma.length, 1);
+  assert.match(uma[0].mensagem, /pelo menos 2 alternativas/);
+
+  // alternativas com o mesmo id na mesma pergunta
+  const repetidas = alterarPergunta(preenchida, esc.id, (p) =>
+    p.tipo === "escolhaUnica" ? { ...p, opcoes: p.opcoes.map((o) => ({ ...o, id: "o1" })) } : p,
+  );
+  assert.ok(conferirParaPublicar(repetidas).some((x) => /mesmo código/.test(x.mensagem)));
+}
+
+{
+  // seção: título vazio e seção sem perguntas
+  const semTitulo = alterarSecao(SINTETICO, "A", (s) => ({ ...s, titulo: "  " }));
+  const r1 = conferirParaPublicar(semTitulo);
+  assert.equal(r1.length, 1);
+  assert.equal(r1[0].secaoId, "A");
+  assert.match(r1[0].mensagem, /título/);
+
+  const secaoVazia = adicionarSecao(SINTETICO);
+  const r2 = conferirParaPublicar(secaoVazia.q);
+  assert.equal(r2.length, 1);
+  assert.equal(r2[0].secaoId, secaoVazia.id);
+  assert.match(r2[0].mensagem, /não tem perguntas/);
+}
+
+{
+  // regras
+  const regra = (exibirSe: { pergunta: string; op: "igual" | "preenchida"; valor?: string }) =>
+    alterarPergunta(SINTETICO, "c1", (p) => ({ ...p, exibirSe }));
+  const semAlvo = conferirParaPublicar(regra({ pergunta: "nao_existe", op: "preenchida" }));
+  assert.equal(semAlvo.length, 1);
+  assert.equal(semAlvo[0].perguntaId, "c1");
+  assert.match(semAlvo[0].mensagem, /pergunta que não existe/);
+
+  const semOpcao = conferirParaPublicar(regra({ pergunta: "a1", op: "igual", valor: "o9" }));
+  assert.equal(semOpcao.length, 1);
+  assert.match(semOpcao[0].mensagem, /alternativa que não existe/);
+
+  assert.deepEqual(conferirParaPublicar(regra({ pergunta: "a1", op: "preenchida" })), [], "regra sem alternativa, apontando para pergunta existente, é válida");
+  assert.deepEqual(conferirParaPublicar(regra({ pergunta: "a1", op: "igual", valor: "o2" })), []);
+}
+
+{
+  // ids repetidos de pergunta/seção
+  const dup = alterarPergunta(SINTETICO, "c2", (p) => ({ ...p, id: "c1" }));
+  assert.ok(conferirParaPublicar(dup).some((x) => /mesmo código/.test(x.mensagem)));
+  const secDup = alterarSecao(SINTETICO, "B", (s) => ({ ...s, id: "A" }));
+  assert.ok(conferirParaPublicar(secDup).some((x) => /mesmo código/.test(x.mensagem)));
+}
+
+// ---------- renumerar ----------
+{
+  const r = renumerar(SINTETICO);
+  const numeros = todasAsPerguntas(r).map((p) => `${p.id}=${p.numero}`);
+  assert.deepEqual(numeros, ["a1=1.1", "bl=1.2", "b1=1.2.1", "c1=2.1", "c2=2.2"]);
+  assert.deepEqual(todasAsPerguntas(r).map((p) => p.id), todasAsPerguntas(SINTETICO).map((p) => p.id), "ids intactos");
+  assert.equal(achar(SINTETICO, "a1")!.numero, undefined, "original intacto");
+}
 
 // ---------- rótulos de tipo ----------
 for (const p of todasAsPerguntas(Q)) assert.ok(ROTULO_TIPO[p.tipo], `ROTULO_TIPO cobre o tipo ${p.tipo}`);

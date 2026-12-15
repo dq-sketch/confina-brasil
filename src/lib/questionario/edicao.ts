@@ -227,3 +227,85 @@ export function remover(q: Questionario, r: Remocao): Questionario {
   }
   return resultado;
 }
+
+// ---------- conferência antes de publicar ----------
+export type Problema = { perguntaId?: string; secaoId?: string; mensagem: string };
+
+const vazio = (t: string | undefined) => t === undefined || t.trim() === "";
+
+function descrever(p: Pergunta): string {
+  return `Pergunta ${p.numero ? `${p.numero} ` : ""}"${p.enunciado.trim() || "sem enunciado"}"`;
+}
+
+// Devolve a lista do que impede a publicação; lista vazia = pode publicar.
+export function conferirParaPublicar(q: Questionario): Problema[] {
+  const problemas: Problema[] = [];
+  const perguntas = todas(q);
+
+  if (perguntas.length === 0) problemas.push({ mensagem: "O questionário não tem nenhuma pergunta." });
+
+  const vistos = new Set<string>();
+  const repetidos = new Set<string>();
+  for (const id of [...q.secoes.map((s) => s.id), ...perguntas.map((p) => p.id)]) {
+    if (vistos.has(id)) repetidos.add(id);
+    vistos.add(id);
+  }
+  for (const id of repetidos) {
+    problemas.push({ mensagem: `Duas seções ou perguntas têm o mesmo código interno (${id}).` });
+  }
+
+  for (const s of q.secoes) {
+    if (vazio(s.titulo)) problemas.push({ secaoId: s.id, mensagem: "Há uma seção sem título." });
+    else if (perguntas.length > 0 && s.perguntas.length === 0) {
+      problemas.push({ secaoId: s.id, mensagem: `A seção "${s.titulo.trim()}" não tem perguntas.` });
+    }
+  }
+
+  for (const p of perguntas) {
+    const quem = { perguntaId: p.id };
+    if (vazio(p.enunciado)) {
+      problemas.push({ ...quem, mensagem: `Há uma pergunta sem enunciado${p.numero ? ` (número ${p.numero})` : ""}.` });
+    }
+
+    if (p.tipo === "escolhaUnica" || p.tipo === "multiplaEscolha" || p.tipo === "ranking") {
+      if (p.opcoes.length < 2) {
+        problemas.push({ ...quem, mensagem: `${descrever(p)}: precisa de pelo menos 2 alternativas.` });
+      }
+      if (p.opcoes.some((o) => vazio(o.rotulo))) {
+        problemas.push({ ...quem, mensagem: `${descrever(p)}: há alternativa sem texto.` });
+      }
+      if (new Set(p.opcoes.map((o) => o.id)).size !== p.opcoes.length) {
+        problemas.push({ ...quem, mensagem: `${descrever(p)}: duas alternativas têm o mesmo código interno.` });
+      }
+    }
+
+    const regra = p.exibirSe;
+    if (regra) {
+      const alvo = perguntas.find((x) => x.id === regra.pergunta);
+      if (!alvo) {
+        problemas.push({ ...quem, mensagem: `${descrever(p)}: a regra "mostrar só se..." usa uma pergunta que não existe.` });
+      } else if (regra.op === "igual" || regra.op === "diferente" || regra.op === "contem") {
+        const opcoes = "opcoes" in alvo ? alvo.opcoes : [];
+        if (!opcoes.some((o) => o.id === regra.valor)) {
+          problemas.push({ ...quem, mensagem: `${descrever(p)}: a regra "mostrar só se..." usa uma alternativa que não existe.` });
+        }
+      }
+    }
+  }
+  return problemas;
+}
+
+// ---------- renumerar ----------
+function numerar(lista: Pergunta[], prefixo: string): Pergunta[] {
+  return lista.map((p, i) => {
+    const numero = `${prefixo}.${i + 1}`;
+    return p.tipo === "bloco"
+      ? { ...p, numero, subperguntas: numerar(p.subperguntas, numero) }
+      : { ...p, numero };
+  });
+}
+
+// Refaz o número exibido: seção.pergunta (1.1, 1.2, 2.1...) e, nos blocos, seção.pergunta.sub.
+export function renumerar(q: Questionario): Questionario {
+  return { ...q, secoes: q.secoes.map((s, i) => ({ ...s, perguntas: numerar(s.perguntas, String(i + 1)) })) };
+}
