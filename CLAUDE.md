@@ -11,10 +11,12 @@
   como arquivo novo em `supabase/migrations/` e explique como executar (uma vez, em query vazia).
 
 ## O que é a plataforma
-Plataforma web interna (PWA) para técnicos da expedição **Confina Brasil** coletarem dados em
-visitas a propriedades rurais, em **tablets Android**, **sem depender de internet**. Também é
-usada em computador pelo escritório. Futuramente deve virar um **hub do Confina Brasil**
-(relatórios, painéis, áreas por perfil, outras edições), então a arquitetura precisa crescer.
+**Leia `docs/visao-da-plataforma.md`: é a referência permanente da visão, da arquitetura e da importação.**
+Em resumo: CRM interno e ambiente de inteligência de dados das expedições da empresa (Confina Brasil, Circuito Cria,
+Ordenha Brasil e futuras). Cadastro **único** de propriedades; expedições, edições e visitas separadas; coleta em tablets
+**offline** (área `/campo`, leve) e área administrativa completa (mapa, histórico, análises, exportações). Indicadores gerados
+automaticamente a partir das respostas, atualizados conforme os tablets sincronizam. Prioridade absoluta: estabilidade e
+segurança da coleta. Nenhuma funcionalidade do documento é "extra": tudo é um só projeto, entregue por etapas.
 
 ## Stack e serviços (todos de propriedade da empresa)
 - Next.js (App Router, versão recente — leia `node_modules/next/dist/docs/` antes de usar APIs), React, Tailwind 4.
@@ -42,6 +44,13 @@ usada em computador pelo escritório. Futuramente deve virar um **hub do Confina
 - Planilha geral de propriedades: botão do admin (já existe). Futuro: integração com Excel/SharePoint (Power Automate ou Microsoft Graph).
 - Camadas de proteção dos dados: tablet → servidor (backup diário) → Excel por visita → exportação geral.
 - Conceito de **"edição"** (ex.: Confina Brasil 2026) deve ligar visitas e questionários, para permitir 2027 etc.
+- **Separar sempre** propriedade (cadastro único) · expedição · edição · visita. "Participou da edição X" é derivado das visitas.
+- **Contatos** em tabela própria, ligados à propriedade com ordem (1 principal, 2 secundário…); no questionário, caixa "este é o
+  melhor contato" promove a pessoa e rebaixa as anteriores (nunca descarta; guarda datas). Responsável pelo relacionamento = funcionário
+  da empresa (campo diferente do contato na fazenda). Técnico que sai fica inativo, nunca é apagado.
+- **Indicadores**: denominador = propriedades que responderam a pergunta; médias só com valores válidos; distinguir respondentes,
+  propriedades com a característica e citações; sempre mostrar o n. Detalhes no documento de visão.
+- **Dados pessoais** (planilhas de propriedades/contatos) nunca vão para o repositório; importação por tela de admin, com prévia.
 - Tablets Android + Chrome. Offline é requisito central: guardar rascunhos no tablet (IndexedDB), sincronizar ao voltar a internet,
   nunca duplicar dados no reenvio (ids gerados no cliente).
 
@@ -54,10 +63,13 @@ usada em computador pelo escritório. Futuramente deve virar um **hub do Confina
   (`docs/superpowers/plans/2026-12-15-roteiro-de-teste-3b1.md`).
 - SQL aplicado no Supabase: `0001_base.sql`, `0002_iniciais.sql`, `0003_questionarios.sql`.
   **A aplicar:** `0004_proteger_versoes_publicadas.sql` (impede excluir versão publicada).
-- Pendente (ordem recomendada): **3b-2 editor de tabelas, escalas, campos, blocos e regras "mostrar só se..."** →
-  **4 visitas offline + sincronização + Excel/WhatsApp**
-  → 5 consulta geral e exportação completa → importação das ~700 propriedades → 6 publicação com domínio próprio e teste de campo
-  (tablets reais, modo avião) → pagos (Vercel/Supabase) → integração SharePoint.
+- Visão ampliada aprovada em 2026-12-15 (ver `docs/visao-da-plataforma.md`). Base histórica: planilha com 751 propriedades (IDs 1–761,
+  próximo código 762); respostas de anos anteriores adiadas.
+- Pendente (ordem aprovada, cada etapa validada antes da próxima): **1 base nova do banco** (expedições, edições, visitas, contatos,
+  relacionamento) e menu novo → **2 importação da base histórica** (tela do admin, com prévia) → **3 visitas e coleta** na área de campo
+  → **4 offline e sincronização** (teste em tablet real, modo avião) → **5 localização (links→coordenadas) e tela inicial com mapa**
+  → **6 indicadores, análises e exportações** → **3b-2 editor de tabelas/regras** (quando for preciso criar os questionários do Circuito Cria
+  e da Ordenha Brasil) → **publicação em produção** (domínio, Vercel e Supabase pagos, teste de campo) → SharePoint.
 
 ## Estrutura do código
 - `src/app/login` login; `src/app/(app)/` telas autenticadas (início, `propriedades`, `usuarios`, `questionarios`); `src/proxy.ts` protege rotas.
