@@ -30,13 +30,17 @@ export type LinhaBruta = {
 
 export type ResultadoLeitura = { linhas: LinhaBruta[]; erros: string[] };
 
-// Valor simples de uma célula (hiperlink, texto formatado e fórmula viram o valor visível).
-function valorDaCelula(c: Celula): string | number | null {
+// Colunas em que o link (e não o texto visível) é o dado: o Excel mostra "Ver no mapa" e guarda o endereço.
+const COLUNAS_DE_LINK = new Set(["Localização"]);
+
+// Valor simples de uma célula: o que aparece na tela (texto formatado e fórmula viram o valor visível).
+// Hiperlink só vale nas colunas de link; e-mail e telefone digitados no Excel viram "mailto:"/"tel:" e não podem sujar o dado.
+function valorDaCelula(c: Celula, usarLink = false): string | number | null {
   if (c === null || c === undefined) return null;
   if (typeof c === "string" || typeof c === "number") return c;
-  if (c.hyperlink) return c.hyperlink;
+  if (usarLink && c.hyperlink) return c.hyperlink;
   if (c.richText) return c.richText.map((p) => p.text).join("");
-  if (c.result !== undefined && c.result !== null) return valorDaCelula(c.result as Celula);
+  if (c.result !== undefined && c.result !== null) return valorDaCelula(c.result as Celula, usarLink);
   if (c.text !== undefined) return c.text;
   return null;
 }
@@ -72,7 +76,7 @@ export function lerMatriz(matriz: Celula[][]): ResultadoLeitura {
   matriz.slice(1).forEach((linha, i) => {
     const numero = i + 2; // número da linha na planilha (a 1 é o cabeçalho)
     const celulas: Record<string, string | number | null> = {};
-    for (const [coluna, indice] of posicao) celulas[coluna] = valorDaCelula(linha[indice]);
+    for (const [coluna, indice] of posicao) celulas[coluna] = valorDaCelula(linha[indice], COLUNAS_DE_LINK.has(coluna));
 
     if (vazia(celulas["ID"])) {
       if (Object.values(celulas).some((v) => !vazia(v))) {

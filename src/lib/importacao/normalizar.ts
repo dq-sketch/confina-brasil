@@ -79,7 +79,7 @@ export function meiosDe(tipo: MeioContato["tipo"], v: unknown): MeioContato[] {
   const separador = tipo === "email" ? /\s*[/;,]\s*|\s+e\s+|\s+/ : /\s*[/;,]\s*|\s+e\s+/;
   const meios: MeioContato[] = [];
   for (const pedaco of texto.split(separador)) {
-    const valor = pedaco.trim();
+    const valor = pedaco.trim().replace(/^(mailto|tel):/i, "").trim();
     if (!valor) continue;
     const valor_normalizado = tipo === "email" ? valor.toLowerCase() : valor.replace(/\D/g, "");
     if (tipo === "email" ? !valor.includes("@") : valor_normalizado === "") continue;

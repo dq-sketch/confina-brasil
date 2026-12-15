@@ -97,6 +97,22 @@ function linha(valores: Record<string, unknown>, cabecalho: string[] = cab) {
   assert.equal(r.linhas[0].celulas["Bairro"], "Centro");
 }
 
+// ---- e-mail digitado no Excel vira hiperlink "mailto:": vale o texto visível; só a Localização usa o link ----
+{
+  const r = lerMatriz([
+    cab as never,
+    linha({
+      ID: 1,
+      "Endereço eletrônico (e-mail)": { text: "fulano@exemplo.com", hyperlink: "mailto:fulano@exemplo.com" },
+      "Telefone celular": { text: "(11) 90000-0001", hyperlink: "tel:11900000001" },
+      Localização: { text: "Ver no mapa", hyperlink: "https://exemplo.com/mapa" },
+    }),
+  ]);
+  assert.equal(r.linhas[0].celulas["Endereço eletrônico (e-mail)"], "fulano@exemplo.com");
+  assert.equal(r.linhas[0].celulas["Telefone celular"], "(11) 90000-0001");
+  assert.equal(r.linhas[0].celulas["Localização"], "https://exemplo.com/mapa");
+}
+
 // ---- planilha sem cabeçalho/sem linhas ----
 assert.equal(lerMatriz([]).erros.length, 1);
 

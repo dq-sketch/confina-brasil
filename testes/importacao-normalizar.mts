@@ -89,3 +89,11 @@ assert.deepEqual(meiosDe("celular", "(17) 91111-2222 e (17) 93333-4444").length,
 
 // ---- chaveNome ----
 assert.equal(chaveNome(" JOÃO  da Silva "), "joao da silva");
+// ---- link "mailto:"/"tel:" que sobrou numa célula não vira parte do valor ----
+{
+  const e = meiosDe("email", "mailto:fulano@exemplo.com");
+  assert.equal(e.length, 1);
+  assert.equal(e[0].valor, "fulano@exemplo.com");
+  assert.equal(e[0].valor_normalizado, "fulano@exemplo.com");
+  assert.equal(meiosDe("celular", "tel:+5511900000001")[0].valor_normalizado, "5511900000001");
+}
