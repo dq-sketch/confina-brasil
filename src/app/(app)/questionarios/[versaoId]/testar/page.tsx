@@ -15,7 +15,7 @@ export default async function TestarQuestionario({
   const supabase = await createClient();
   const { data } = await supabase
     .from("questionario_versoes")
-    .select("numero, definicao, questionario:questionarios(nome)")
+    .select("numero, definicao, publicada, questionario:questionarios(nome)")
     .eq("id", versaoId)
     .maybeSingle();
 
@@ -31,12 +31,22 @@ export default async function TestarQuestionario({
             {questionario?.nome} · versão {data.numero}
           </h1>
         </div>
-        <Link
-          href="/questionarios"
-          className="flex min-h-12 items-center rounded-xl border border-line bg-white px-5 text-base font-medium hover:border-brand-600"
-        >
-          Voltar
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {!data.publicada && (
+            <Link
+              href={`/questionarios/${versaoId}/editar`}
+              className="flex min-h-12 items-center rounded-xl bg-brand-700 px-5 text-base font-semibold text-white hover:bg-brand-800"
+            >
+              Voltar ao editor
+            </Link>
+          )}
+          <Link
+            href="/questionarios"
+            className="flex min-h-12 items-center rounded-xl border border-line bg-white px-5 text-base font-medium hover:border-brand-600"
+          >
+            Voltar
+          </Link>
+        </div>
       </div>
       <Preenchimento definicao={data.definicao as Questionario} />
     </>
