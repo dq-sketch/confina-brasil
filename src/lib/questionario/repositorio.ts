@@ -45,6 +45,23 @@ function nomeValido(nome: string): string {
   return limpo;
 }
 
+function expedicaoValida(expedicaoId: string): string {
+  const limpo = expedicaoId.trim();
+  if (limpo === "") throw new ErroEdicao("Escolha a expedição do questionário.");
+  return limpo;
+}
+
+// Campos gravados em `questionarios` ao criar: tudo aparado e validado antes de falar com o banco.
+export function camposNovoQuestionario(dados: {
+  nome: string;
+  descricao?: string;
+  expedicaoId: string;
+}): { nome: string; descricao: string | null; expedicao_id: string } {
+  const nome = nomeValido(dados.nome);
+  const expedicao_id = expedicaoValida(dados.expedicaoId);
+  return { nome, descricao: dados.descricao?.trim() || null, expedicao_id };
+}
+
 async function inserirVersao(
   sb: SupabaseClient,
   questionarioId: string,
@@ -63,7 +80,7 @@ async function inserirVersao(
 // Cria o questionário e a primeira versão (rascunho). Se a versão falhar, desfaz o questionário.
 async function criarComPrimeiraVersao(
   sb: SupabaseClient,
-  campos: { nome: string; descricao?: string | null },
+  campos: { nome: string; descricao?: string | null; expedicao_id: string },
   definicao: Questionario,
 ): Promise<{ versaoId: string }> {
   const { data, error } = await sb.from("questionarios").insert(campos).select("id").single();
@@ -78,18 +95,18 @@ async function criarComPrimeiraVersao(
 
 export async function criarQuestionario(
   sb: SupabaseClient,
-  dados: { nome: string; descricao?: string },
+  dados: { nome: string; descricao?: string; expedicaoId: string },
 ): Promise<{ versaoId: string }> {
-  const nome = nomeValido(dados.nome);
-  return criarComPrimeiraVersao(sb, { nome, descricao: dados.descricao?.trim() || null }, questionarioVazio());
+  return criarComPrimeiraVersao(sb, camposNovoQuestionario(dados), questionarioVazio());
 }
 
 export async function duplicarQuestionario(
   sb: SupabaseClient,
   origemId: string,
   nome: string,
+  expedicaoId: string,
 ): Promise<{ versaoId: string }> {
-  const nomeNovo = nomeValido(nome);
+  const campos = camposNovoQuestionario({ nome, expedicaoId });
   const { data, error } = await sb
     .from("questionario_versoes")
     .select("numero, publicada, definicao")
@@ -97,7 +114,7 @@ export async function duplicarQuestionario(
   if (error) throw error;
   const origem = versaoDeOrigem(data ?? []);
   if (!origem) throw new ErroEdicao("O questionário de origem não tem nenhuma versão para copiar.");
-  return criarComPrimeiraVersao(sb, { nome: nomeNovo }, structuredClone(origem.definicao as Questionario));
+  return criarComPrimeiraVersao(sb, campos, structuredClone(origem.definicao as Questionario));
 }
 
 export async function criarNovaVersao(

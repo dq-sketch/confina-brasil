@@ -11,10 +11,17 @@ import {
 } from "@/lib/questionario/repositorio";
 
 // Cria um questionário em branco, ou uma cópia de outro, e abre o editor no rascunho.
-export function NovoQuestionario({ existentes }: { existentes: { id: string; nome: string }[] }) {
+export function NovoQuestionario({
+  existentes,
+  expedicoes,
+}: {
+  existentes: { id: string; nome: string }[];
+  expedicoes: { id: string; nome: string }[];
+}) {
   const router = useRouter();
   const [nome, setNome] = useState("");
   const [descricao, setDescricao] = useState("");
+  const [expedicaoId, setExpedicaoId] = useState(expedicoes[0]?.id ?? "");
   const [copiar, setCopiar] = useState(false);
   const [origemId, setOrigemId] = useState(existentes[0]?.id ?? "");
   const [ocupado, setOcupado] = useState(false);
@@ -27,8 +34,8 @@ export function NovoQuestionario({ existentes }: { existentes: { id: string; nom
     try {
       const supabase = createClient();
       const { versaoId } = copiar
-        ? await duplicarQuestionario(supabase, origemId, nome)
-        : await criarQuestionario(supabase, { nome, descricao });
+        ? await duplicarQuestionario(supabase, origemId, nome, expedicaoId)
+        : await criarQuestionario(supabase, { nome, descricao, expedicaoId });
       router.push(`/questionarios/${versaoId}/editar`);
     } catch (e) {
       setErro(mensagemDeErro(e, "Não foi possível criar o questionário. Verifique a conexão e tente novamente."));
@@ -49,6 +56,22 @@ export function NovoQuestionario({ existentes }: { existentes: { id: string; nom
             placeholder="ex.: Confina Brasil 2026 — Questionário 2"
             className={CAMPO}
           />
+        </label>
+
+        <label className="flex flex-col gap-2 text-lg font-medium">
+          Expedição
+          <select
+            value={expedicaoId}
+            onChange={(e) => setExpedicaoId(e.target.value)}
+            required
+            className={CAMPO}
+          >
+            {expedicoes.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.nome}
+              </option>
+            ))}
+          </select>
         </label>
 
         {!copiar && (

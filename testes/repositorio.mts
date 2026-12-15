@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   ErroEdicao,
+  camposNovoQuestionario,
   criarQuestionario,
   duplicarQuestionario,
   exigirLinhas,
@@ -22,8 +23,28 @@ for (const dados of [[], null]) {
 // Nome vazio ou só espaços é recusado ANTES de falar com o banco (o cliente aqui é um objeto vazio).
 const semBanco = {} as never;
 const erroNome = (e: unknown) => e instanceof ErroEdicao && e.message === "Informe o nome do questionário.";
-await assert.rejects(criarQuestionario(semBanco, { nome: "   " }), erroNome);
-await assert.rejects(duplicarQuestionario(semBanco, "origem", ""), erroNome);
+const erroExpedicao = (e: unknown) =>
+  e instanceof ErroEdicao && e.message === "Escolha a expedição do questionário.";
+await assert.rejects(criarQuestionario(semBanco, { nome: "   ", expedicaoId: "e1" }), erroNome);
+await assert.rejects(duplicarQuestionario(semBanco, "origem", "", "e1"), erroNome);
+// Sem expedição também é recusado antes de falar com o banco.
+await assert.rejects(criarQuestionario(semBanco, { nome: "Q", expedicaoId: "" }), erroExpedicao);
+await assert.rejects(duplicarQuestionario(semBanco, "origem", "Q", "  "), erroExpedicao);
+
+// Campos gravados no questionário novo: nome e expedição aparados, descrição vazia vira null.
+assert.deepEqual(camposNovoQuestionario({ nome: "  Q1 ", descricao: " d ", expedicaoId: " e1 " }), {
+  nome: "Q1",
+  descricao: "d",
+  expedicao_id: "e1",
+});
+assert.deepEqual(camposNovoQuestionario({ nome: "Q1", descricao: "   ", expedicaoId: "e1" }), {
+  nome: "Q1",
+  descricao: null,
+  expedicao_id: "e1",
+});
+assert.throws(() => camposNovoQuestionario({ nome: "Q1", expedicaoId: "" }), erroExpedicao);
+assert.throws(() => camposNovoQuestionario({ nome: "Q1", expedicaoId: "   " }), erroExpedicao);
+assert.throws(() => camposNovoQuestionario({ nome: "  ", expedicaoId: "e1" }), erroNome);
 await assert.rejects(renomearQuestionario(semBanco, "id", { nome: " \t " }), erroNome);
 
 // Qual versão é copiada: a última publicada; sem publicada, a mais recente.

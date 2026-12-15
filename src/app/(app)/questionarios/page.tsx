@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getPerfilAtual } from "@/lib/perfil";
 import { dataBr } from "@/lib/datas";
+import { marcaDaExpedicao } from "@/lib/expedicoes";
 import { CarregarModelo } from "./carregar-modelo";
 import { NovoQuestionario } from "./novo-questionario";
 import { AcoesVersao } from "./acoes-versao";
@@ -18,21 +19,49 @@ type Linha = {
   id: string;
   nome: string;
   descricao: string | null;
+  expedicao_id: string | null;
   versoes: Versao[];
 };
+
+function SeloExpedicao({ nome }: { nome?: string }) {
+  if (!nome) {
+    return (
+      <span className="inline-block rounded-full border border-line px-3 py-1 text-sm font-semibold text-ink-soft">
+        Sem expedição
+      </span>
+    );
+  }
+  const marca = marcaDaExpedicao(nome);
+  return (
+    <span data-expedicao={marca.slug} className="inline-block">
+      <span className="inline-block rounded-full border border-exp-forte bg-exp-suave px-3 py-1 text-sm font-semibold text-ink">
+        {marca.rotulo}
+      </span>
+    </span>
+  );
+}
 
 export default async function PaginaQuestionarios() {
   const perfil = await getPerfilAtual();
   if (perfil?.papel !== "admin") redirect("/");
 
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data: dadosExpedicoes, error: erroExpedicoes } = await supabase
+    .from("expedicoes")
+    .select("id, nome")
+    .eq("ativa", true)
+    .order("ordem");
+  const expedicoes = (dadosExpedicoes ?? []) as { id: string; nome: string }[];
+  const nomeDaExpedicao = new Map(expedicoes.map((e) => [e.id, e.nome]));
+
+  const { data, error: erroQuestionarios } = await supabase
     .from("questionarios")
     .select(
-      "id, nome, descricao, versoes:questionario_versoes(id, numero, publicada, publicada_em, criado_em)",
+      "id, nome, descricao, expedicao_id, versoes:questionario_versoes(id, numero, publicada, publicada_em, criado_em)",
     )
     .order("criado_em");
 
+  const error = erroExpedicoes ?? erroQuestionarios;
   const questionarios = (data ?? []) as unknown as Linha[];
 
   return (
@@ -49,13 +78,14 @@ export default async function PaginaQuestionarios() {
           role="alert"
           className="mt-6 rounded-xl bg-danger-soft px-4 py-3 text-base text-danger"
         >
-          Não foi possível carregar os questionários. Confira se o SQL da Etapa 3
-          foi executado no Supabase.
+          Não foi possível carregar os questionários. Confira se os SQL das Etapas 3 e 1
+          (0003 a 0005) foram executados no Supabase.
         </p>
       ) : (
         <>
           <NovoQuestionario
             existentes={questionarios.map((q) => ({ id: q.id, nome: q.nome }))}
+            expedicoes={expedicoes}
           />
 
           {questionarios.length === 0 ? (
@@ -68,7 +98,8 @@ export default async function PaginaQuestionarios() {
                 const ultimaPublicada = Math.max(0, ...publicadas.map((v) => v.numero));
                 return (
                   <li key={q.id} className="rounded-2xl border border-line bg-white p-5">
-                    <h2 className="text-xl font-semibold">{q.nome}</h2>
+                    <SeloExpedicao nome={q.expedicao_id ? nomeDaExpedicao.get(q.expedicao_id) : undefined} />
+                    <h2 className="mt-2 text-xl font-semibold">{q.nome}</h2>
                     {q.descricao && (
                       <p className="mt-1 text-base text-ink-soft">{q.descricao}</p>
                     )}
