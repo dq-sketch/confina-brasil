@@ -20,7 +20,7 @@ Entre sempre com um usuário **admin** (exceto na parte G).
 2. Escolha a planilha `250930_Base_IDs_Propriedades_def.xlsx` e clique em **Ler planilha**.
 3. Confira: **751** propriedades na planilha; **Em conflito = 0**. Se aparecer conflito, a tela lista o código e o nome: apague essa propriedade
    em Supabase → Table Editor → propriedades e leia a planilha de novo.
-4. Veja a tabela de visitas por expedição e ano, abra **Visitas a confirmar** (≈ 24) e **Avisos** (propriedade sem nome, marcas estranhas, etc.).
+4. Veja a tabela de visitas por expedição e ano, abra **Visitas a confirmar** (≈ 29 visitas, de cerca de 24 fazendas) e **Avisos** (propriedade sem nome, marcas estranhas, etc.).
 5. Teste um arquivo errado (por exemplo um `.pdf` ou uma planilha sem a coluna “Bairro”): a tela deve recusar com uma mensagem clara e **não gravar nada**.
 
 ## D. Importar
@@ -33,7 +33,7 @@ Entre sempre com um usuário **admin** (exceto na parte G).
    fica desabilitado. Nada duplicou (confira que **Propriedades** continua com 751).
 
 ## F. Visitas a confirmar
-1. **Administração → Visitas a confirmar**: devem aparecer ≈ 24 pendências.
+1. **Administração → Visitas a confirmar**: devem aparecer ≈ 29 pendências (visitas de cerca de 24 fazendas).
 2. Resolva duas: uma como **Confina Brasil** e uma como **Ambas**. Elas somem da lista.
 3. Abra **Expedições → Confina Brasil** (e **Circuito Cria**): o número de visitas registradas aumentou.
 
