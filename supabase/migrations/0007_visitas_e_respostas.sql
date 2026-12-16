@@ -206,7 +206,7 @@ begin
   end if;
 
   update public.visitas
-     set tecnico_id = auth.uid(), status = 'em_andamento', data_visita = current_date
+     set tecnico_id = auth.uid(), status = 'em_andamento', data_visita = (now() at time zone 'America/Sao_Paulo')::date
    where id = p_visita;
 end;
 $$;

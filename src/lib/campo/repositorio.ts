@@ -3,6 +3,7 @@
 // garantimos que a tela nunca diga "feito" quando o banco não fez (o Supabase devolve 0 linhas,
 // sem erro, quando a regra de acesso filtra a linha).
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { hojeBr } from "../datas.ts";
 import type { Respostas } from "../questionario/tipos.ts";
 import { edicaoDoCampo, type Ficha, type QuestionarioDoCampo, type VisitaDaFazenda } from "./regras.ts";
 import type { DadosFazendaNova } from "./fazendaNova.ts";
@@ -19,8 +20,6 @@ function falha(e: ErroBanco): Error {
 function exigirUma(data: unknown[] | null): void {
   if (!data || data.length < 1) throw new Error(NAO_SALVOU);
 }
-
-const hoje = () => new Date().toISOString().slice(0, 10);
 
 // Expedições com edição de campo e ao menos um questionário em campo com versão publicada.
 export async function buscarExpedicoesDoCampo(
@@ -97,7 +96,7 @@ export async function iniciarVisita(
       origem: "campo",
       status: "em_andamento",
       tecnico_id: a.tecnicoId,
-      data_visita: hoje(),
+      data_visita: hojeBr(),
     },
     { onConflict: "id", ignoreDuplicates: true },
   );
