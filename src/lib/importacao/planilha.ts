@@ -1,5 +1,6 @@
 // Leitura da aba "Base geral": o cabeçalho é lido pelo NOME de cada coluna (a ordem não importa).
-// A parte que depende do arquivo (exceljs) é fina; as regras ficam em lerMatriz, que é pura e testada.
+// A parte que depende do arquivo (xlsx-leve.ts) é fina; as regras ficam em lerMatriz, que é pura e testada.
+import { lerAbaDoXlsx } from "./xlsx-leve.ts";
 
 export const COLUNAS_OBRIGATORIAS: readonly string[] = [
   "2020", "2021", "2022", "2023", "2024", "2025", "2026",
@@ -102,26 +103,14 @@ export function lerMatriz(matriz: Celula[][]): ResultadoLeitura {
 }
 
 // Lê o arquivo .xlsx escolhido (no navegador) e entrega a aba "Base geral" já interpretada.
+// Só essa aba é aberta (ver xlsx-leve.ts): as outras abas da planilha da empresa são enormes.
 export async function lerArquivo(arquivo: File): Promise<ResultadoLeitura> {
+  let matriz: Celula[][] | null;
   try {
-    const ExcelJS = (await import("exceljs")).default;
-    const pasta = new ExcelJS.Workbook();
-    await pasta.xlsx.load(await arquivo.arrayBuffer());
-    const aba = pasta.getWorksheet("Base geral");
-    if (!aba) return { linhas: [], erros: ['O arquivo não tem a aba "Base geral".'] };
-
-    const matriz: Celula[][] = [];
-    for (let l = 1; l <= aba.rowCount; l++) {
-      const linha = aba.getRow(l);
-      const valores: Celula[] = [];
-      for (let c = 1; c <= aba.columnCount; c++) {
-        const v = linha.getCell(c).value;
-        valores.push(v instanceof Date ? v.toISOString().slice(0, 10) : (v as Celula));
-      }
-      matriz.push(valores);
-    }
-    return lerMatriz(matriz);
+    matriz = await lerAbaDoXlsx(await arquivo.arrayBuffer(), "Base geral");
   } catch {
     return { linhas: [], erros: ["O arquivo não parece ser uma planilha .xlsx."] };
   }
+  if (!matriz) return { linhas: [], erros: ['O arquivo não tem a aba "Base geral".'] };
+  return lerMatriz(matriz);
 }
