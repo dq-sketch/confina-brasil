@@ -16,6 +16,7 @@ await import("./campo-fazendanova.mts");
 await import("./campo-cabecalho.mts");
 await import("./campo-salvamento.mts");
 await import("./campo-repositorio.mts");
+await import("./campo-saida.mts");
 await import("./importacao-montar.mts");
 await import("./importacao-previa.mts");
 await import("./importacao-repositorio.mts");

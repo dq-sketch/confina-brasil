@@ -89,7 +89,7 @@ export default async function PreencherQuestionario({
       definicao={versao.definicao}
       fichaInicial={ficha ? { id: ficha.id, status: ficha.status } : null}
       respostasIniciais={respostasIniciais}
-      bloqueada={visita.status === "concluida"}
+      bloqueada={visita.status === "concluida" && perfil.papel !== "admin"}
     />
   );
 }

@@ -28,7 +28,7 @@ const TEXTO_ESTADO: Record<EstadoSalvamento, string> = {
   salvo: "Salvo",
   salvando: "Salvando…",
   pendente: "Alterações ainda não salvas",
-  falhou: "Não foi possível salvar — sem conexão. Suas respostas continuam na tela.",
+  falhou: "Não foi possível salvar. Verifique a conexão. Suas respostas continuam na tela.",
 };
 
 // Mostra o questionário por seções, em formato próprio para tablet.

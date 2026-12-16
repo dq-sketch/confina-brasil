@@ -51,6 +51,7 @@ export default async function PaginaDaVisita({ params }: PageProps<"/campo/visit
   return (
     <Painel
       visitaId={visita.id}
+      tecnicoId={visita.tecnico_id ?? perfil.id}
       concluida={visita.status === "concluida"}
       fazenda={visita.propriedade}
       edicaoNome={visita.edicao?.nome ?? `Visita de ${visita.ano}`}

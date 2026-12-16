@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { possiveisDuplicadas, validarFazendaNova } from "../src/lib/campo/fazendaNova.ts";
+import { juntarFazendas, possiveisDuplicadas, validarFazendaNova } from "../src/lib/campo/fazendaNova.ts";
 
 const base = { nome: "Fazenda Boa", cidade: "Cidade X", uf: "sp", contatoNome: "Fulano", contatoCelular: "(11) 90000-0001" };
 
@@ -43,4 +43,10 @@ assert.deepEqual(possiveisDuplicadas("fazenda boa", existentes).map((e) => e.id)
 assert.deepEqual(possiveisDuplicadas("  Sitio   ALEGRE ", existentes).map((e) => e.id), ["3"]);
 assert.deepEqual(possiveisDuplicadas("Fazenda Inexistente", existentes), []);
 assert.deepEqual(possiveisDuplicadas("   ", existentes), []);
+// ---- fazendas cadastradas nesta sessão entram na lista (sem repetir) ----
+{
+  const base = [{ id: "1", nome: "A" }, { id: "2", nome: "B" }];
+  assert.deepEqual(juntarFazendas(base, [{ id: "3", nome: "C" }, { id: "2", nome: "B de novo" }]).map((f) => f.id), ["1", "2", "3"]);
+  assert.deepEqual(juntarFazendas(base, []), base);
+}
 console.log("ok");

@@ -30,7 +30,7 @@ function falso(responder: (op: Op, n: number) => Resp) {
   };
   const construtor = (op: Op) => {
     const b: Record<string, unknown> = {};
-    for (const m of ["select", "insert", "update", "upsert", "eq", "is", "in", "order", "range", "limit"]) {
+    for (const m of ["select", "insert", "update", "upsert", "eq", "is", "in", "order", "range", "limit", "maybeSingle"]) {
       b[m] = (...args: unknown[]) => { op.passos.push({ m, args }); return b; };
     }
     b.then = (ok: (v: unknown) => unknown, ko: (e: unknown) => unknown) => Promise.resolve(resolver(op)).then(ok, ko);
@@ -135,11 +135,24 @@ const passo = (op: Op, m: string) => op.passos.find((p) => p.m === m)?.args;
 // ---- criar ficha: id do cliente, ignora duplicado ----
 {
   const { sb, ops } = falso(() => ({}));
-  await criarFicha(sb, { id: "f1", visitaId: "vis1", versaoId: "v1", respostas: { a: 1 } });
+  assert.equal(await criarFicha(sb, { id: "f1", visitaId: "vis1", versaoId: "v1", respostas: { a: 1 } }), "f1");
   assert.equal(ops[0].tabela, "respostas_visita");
   const [linha, opcoes] = passo(ops[0], "upsert") as [Record<string, unknown>, Record<string, unknown>];
   assert.deepEqual(linha, { id: "f1", visita_id: "vis1", versao_id: "v1", respostas: { a: 1 } });
   assert.deepEqual(opcoes, { onConflict: "id", ignoreDuplicates: true });
+}
+
+// ---- ficha que já existe para (visita, versão) com OUTRO id (tela aberta duas vezes): usa a existente ----
+{
+  const { sb, ops } = falso((op) =>
+    op.passos.some((p) => p.m === "upsert")
+      ? { error: { message: 'duplicate key value violates unique constraint "respostas_visita_visita_id_versao_id_key"', code: "23505" } }
+      : { data: { id: "f-existente" } },
+  );
+  const id = await criarFicha(sb, { id: "f-novo", visitaId: "vis1", versaoId: "v1", respostas: { a: 1 } });
+  assert.equal(id, "f-existente");
+  assert.deepEqual(passo(ops[1], "eq"), ["visita_id", "vis1"]);
+  assert.ok(ops[1].passos.some((p) => p.m === "eq" && p.args[0] === "versao_id" && p.args[1] === "v1"));
 }
 
 // ---- salvar / concluir / reabrir ficha e concluir visita: confere que 1 linha mudou ----
@@ -152,7 +165,7 @@ const passo = (op: Op, m: string) => op.passos.find((p) => p.m === m)?.args;
   assert.deepEqual(passo(ops[1], "update"), [{ status: "concluida" }]);
   await reabrirFicha(sb, "f1");
   assert.deepEqual(passo(ops[2], "update"), [{ status: "em_andamento" }]);
-  await concluirVisita(sb, "vis1");
+  await concluirVisita(sb, "vis1", "t1");
   assert.equal(ops[3].tabela, "visitas");
   assert.deepEqual(passo(ops[3], "update"), [{ status: "concluida" }]);
 }
@@ -163,7 +176,22 @@ const passo = (op: Op, m: string) => op.passos.find((p) => p.m === m)?.args;
   await assert.rejects(() => salvarFicha(sb, "f1", {}), msg);
   await assert.rejects(() => concluirFicha(sb, "f1"), msg);
   await assert.rejects(() => reabrirFicha(sb, "f1"), msg);
-  await assert.rejects(() => concluirVisita(sb, "v1"), msg);
+  await assert.rejects(() => concluirVisita(sb, "v1", "t1"), msg);
+}
+{
+  // repetir "concluir visita" depois de uma resposta perdida: a visita já está concluída e é do mesmo técnico => sucesso
+  const ok = falso((op) => (op.passos.some((p) => p.m === "update") ? { data: [] } : { data: { id: "v1", status: "concluida", tecnico_id: "t1" } }));
+  await concluirVisita(ok.sb, "v1", "t1");
+  // concluída por outra pessoa, ou ainda em andamento: continua sendo erro
+  const outra = falso((op) => (op.passos.some((p) => p.m === "update") ? { data: [] } : { data: { id: "v1", status: "concluida", tecnico_id: "t2" } }));
+  await assert.rejects(() => concluirVisita(outra.sb, "v1", "t1"), /Não foi possível salvar/);
+  const aberta = falso((op) => (op.passos.some((p) => p.m === "update") ? { data: [] } : { data: { id: "v1", status: "em_andamento", tecnico_id: "t1" } }));
+  await assert.rejects(() => concluirVisita(aberta.sb, "v1", "t1"), /Não foi possível salvar/);
+}
+{
+  // falha de rede do navegador vira mensagem em português
+  const rede = falso(() => ({ error: { message: "TypeError: Failed to fetch" } }));
+  await assert.rejects(() => retomarVisita(rede.sb, "v1"), /Sem conexão com a internet/);
 }
 {
   // erro de RLS vira mensagem em português; outros erros mantêm a mensagem do banco

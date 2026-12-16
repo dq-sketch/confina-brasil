@@ -13,8 +13,12 @@ const NAO_SALVOU = "Não foi possível salvar: a visita não está mais em andam
 type ErroBanco = { message: string; code?: string };
 
 // Mensagem em português para o usuário: regra de acesso negada vira o aviso padrão; o resto mantém a do banco.
+const SEM_CONEXAO = "Sem conexão com a internet. Tente de novo.";
+
 function falha(e: ErroBanco): Error {
-  return new Error(e.code === "42501" ? NAO_SALVOU : e.message);
+  if (e.code === "42501") return new Error(NAO_SALVOU);
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(e.message)) return new Error(SEM_CONEXAO);
+  return new Error(e.message);
 }
 
 function exigirUma(data: unknown[] | null): void {
@@ -141,15 +145,28 @@ export async function buscarFichas(sb: SupabaseClient, visitaId: string): Promis
   return (data ?? []) as Ficha[];
 }
 
-// A ficha nasce com o id do cliente: repetir o envio não cria outra.
+// A ficha nasce com o id do cliente: repetir o envio não cria outra. Se já existe uma ficha para esta visita e
+// versão com OUTRO id (a tela foi aberta duas vezes, em dois aparelhos ou depois de uma queda), usa a existente.
+// Devolve o id que vale.
 export async function criarFicha(
   sb: SupabaseClient,
   a: { id: string; visitaId: string; versaoId: string; respostas: Respostas },
-): Promise<void> {
+): Promise<string> {
   const { error } = await sb
     .from("respostas_visita")
     .upsert({ id: a.id, visita_id: a.visitaId, versao_id: a.versaoId, respostas: a.respostas }, { onConflict: "id", ignoreDuplicates: true });
-  if (error) throw falha(error);
+  if (!error) return a.id;
+  if (error.code !== "23505") throw falha(error);
+  const { data, error: erroBusca } = await sb
+    .from("respostas_visita")
+    .select("id")
+    .eq("visita_id", a.visitaId)
+    .eq("versao_id", a.versaoId)
+    .maybeSingle();
+  if (erroBusca) throw falha(erroBusca);
+  const existente = (data as { id: string } | null)?.id;
+  if (!existente) throw falha(error);
+  return existente;
 }
 
 async function mudarFicha(sb: SupabaseClient, id: string, campos: Record<string, unknown>): Promise<void> {
@@ -162,8 +179,13 @@ export const salvarFicha = (sb: SupabaseClient, id: string, respostas: Respostas
 export const concluirFicha = (sb: SupabaseClient, id: string) => mudarFicha(sb, id, { status: "concluida" });
 export const reabrirFicha = (sb: SupabaseClient, id: string) => mudarFicha(sb, id, { status: "em_andamento" });
 
-export async function concluirVisita(sb: SupabaseClient, visitaId: string): Promise<void> {
+// Repetir depois de uma resposta perdida não pode virar erro: se a visita já está concluída e é do mesmo técnico, é sucesso.
+export async function concluirVisita(sb: SupabaseClient, visitaId: string, tecnicoId: string): Promise<void> {
   const { data, error } = await sb.from("visitas").update({ status: "concluida" }).eq("id", visitaId).select("id");
   if (error) throw falha(error);
-  exigirUma(data);
+  if (data && data.length >= 1) return;
+  const { data: atual } = await sb.from("visitas").select("id, status, tecnico_id").eq("id", visitaId).maybeSingle();
+  const v = atual as { status: string; tecnico_id: string | null } | null;
+  if (v && v.status === "concluida" && v.tecnico_id === tecnicoId) return;
+  throw new Error(NAO_SALVOU);
 }

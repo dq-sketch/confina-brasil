@@ -20,6 +20,7 @@ const ACAO: Record<StatusFicha, string> = { nao_iniciada: "Preencher", em_andame
 
 export function Painel({
   visitaId,
+  tecnicoId,
   concluida,
   fazenda,
   edicaoNome,
@@ -28,6 +29,7 @@ export function Painel({
   itens,
 }: {
   visitaId: string;
+  tecnicoId: string;
   concluida: boolean;
   fazenda: { codigo: number; nome: string; cidade: string | null; uf: string | null } | null;
   edicaoNome: string;
@@ -47,7 +49,7 @@ export function Painel({
     setErro(null);
     setOcupado(true);
     try {
-      await concluirVisita(createClient(), visitaId);
+      await concluirVisita(createClient(), visitaId, tecnicoId);
       router.refresh();
     } catch (e) {
       setErro(e instanceof Error && e.message ? e.message : "Não foi possível concluir a visita. Tente de novo.");

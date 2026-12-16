@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CAMPO } from "@/components/campo";
 import { createClient } from "@/lib/supabase/client";
@@ -14,16 +14,22 @@ const BOTAO_PRINCIPAL =
 const BOTAO_SECUNDARIO =
   "min-h-14 cursor-pointer rounded-xl border border-line bg-white px-6 text-lg font-semibold hover:border-brand-600 disabled:cursor-not-allowed disabled:opacity-60";
 
+type IdsDaTentativa = { fazenda: string; contato: string; visita: string };
+
 export function FazendaNova({
   edicaoId,
   tecnicoId,
   fazendas,
+  ids,
+  aoCadastrada,
   aoCancelar,
   aoUsarExistente,
 }: {
   edicaoId: string;
   tecnicoId: string;
   fazendas: Fazenda[];
+  ids: { current: IdsDaTentativa | null };
+  aoCadastrada: (f: Fazenda) => void;
   aoCancelar: () => void;
   aoUsarExistente: (f: Fazenda) => void;
 }) {
@@ -34,8 +40,6 @@ export function FazendaNova({
   const [duplicadas, setDuplicadas] = useState<Fazenda[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  // Ids gerados uma vez por tentativa: repetir (toque duplo, falha de rede) nunca cria outra fazenda nem outra visita.
-  const ids = useRef<{ fazenda: string; contato: string; visita: string } | null>(null);
 
   function mudar(campo: keyof DadosFazendaNova, valor: string) {
     setDados((d) => ({ ...d, [campo]: valor }));
@@ -69,6 +73,15 @@ export function FazendaNova({
       setOcupado(false);
       return;
     }
+    // A fazenda já existe no servidor: entra na busca e no aviso de duplicata mesmo que a visita falhe em seguida.
+    aoCadastrada({
+      id: ids.current.fazenda,
+      codigo,
+      nome: r.dados.nome,
+      cidade: r.dados.cidade || null,
+      uf: r.dados.uf || null,
+      responsavel: r.dados.contatoNome,
+    });
     try {
       await iniciarVisita(sb, { id: ids.current.visita, propriedadeId: ids.current.fazenda, edicaoId, modalidade, tecnicoId });
       router.push(`/campo/visita/${ids.current.visita}`);

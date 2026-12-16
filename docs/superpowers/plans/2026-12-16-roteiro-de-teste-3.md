@@ -25,14 +25,17 @@ Este roteiro é para **você** fazer. Eu testei o SQL em um PostgreSQL de verdad
 
 ## E. Preencher e salvar
 1. Abra o questionário: o cabeçalho (nome, cidade, UF, telefone, e-mail, fazenda, entrevistador, data) já vem preenchido. Digite uma resposta: aparece **Salvo** depois de alguns segundos.
-2. Tire a internet (Wi-Fi) e digite mais: aparece **“Não foi possível salvar — sem conexão. Suas respostas continuam na tela.”**. Volte a internet e toque em **Próxima seção**: volta a **Salvo**.
-3. Saia com respostas não salvas (internet desligada): o sistema pergunta se quer sair sem salvar.
+2. Tire a internet (Wi-Fi) e digite mais: aparece **“Não foi possível salvar. Verifique a conexão. Suas respostas continuam na tela.”**. Volte a internet: ele salva sozinho e volta a **Salvo** (ou toque em **Próxima seção**).
+3. Com a internet desligada e respostas não salvas, tente sair de **todos** os jeitos: botão **← Voltar à visita**, gesto/botão **Voltar** do tablet, os links **Campo** e **Voltar ao sistema** e o botão **Sair**. Em todos, o sistema pergunta antes se quer sair sem salvar.
 4. Preencha tudo que é obrigatório e toque em **Concluir questionário**; depois **Reabrir para corrigir** (pede confirmação) e conclua de novo.
 5. Em **Voltar à visita**, com todos os questionários concluídos, **Concluir visita** fica ativo. Conclua: depois disso não dá para alterar.
 
 ## F. Outro técnico e admin
-1. Entre com **outro técnico**: ele não consegue abrir a visita nem a ficha do primeiro (página “não encontrada”) e, na mesma fazenda, vê “Esta visita já está sendo preenchida por <nome>”.
-2. Como **admin**: consegue abrir e corrigir a ficha mesmo depois de concluída.
+1. Entre com **outro técnico**: ele não consegue abrir a visita nem a ficha do primeiro (página “não encontrada”) e, na mesma fazenda, vê “Esta visita já está sendo preenchida por outro técnico” (o nome do outro técnico só aparece para o administrador).
+2. Como **admin**: consegue abrir a ficha de uma visita já concluída e corrigi-la (toque em **Reabrir para corrigir**); o técnico, não.
+
+## Antes de publicar
+**Execute o SQL (parte A) antes de fazer o merge no GitHub.** A Vercel publica o código assim que o merge é feito, e a tela Administração → Questionários mostra erro até o `0007` estar no Supabase.
 
 ## Se algo der errado
 Cada gravação é segura para repetir: tocar de novo não cria outra visita, outra ficha nem outra fazenda. Se uma tela mostrar erro de “SQL 0007”, o passo A não foi feito.

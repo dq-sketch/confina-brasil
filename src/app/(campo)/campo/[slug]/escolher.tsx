@@ -6,6 +6,7 @@ import { CAMPO } from "@/components/campo";
 import { createClient } from "@/lib/supabase/client";
 import { semAcento } from "@/lib/texto";
 import { situacaoNaEdicao, type SituacaoNaEdicao } from "@/lib/campo/regras";
+import { juntarFazendas } from "@/lib/campo/fazendaNova";
 import { buscarVisitasDaFazenda, iniciarVisita, retomarVisita, type Fazenda } from "@/lib/campo/repositorio";
 import { FazendaNova } from "./fazenda-nova";
 import { EscolhaModalidade, type Modalidade } from "./modalidade";
@@ -37,16 +38,22 @@ export function Escolher({
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [cadastrando, setCadastrando] = useState(false);
+  // Fazendas cadastradas nesta sessão (a lista da página só é lida uma vez): assim aparecem na busca e no aviso de duplicata.
+  const [cadastradas, setCadastradas] = useState<Fazenda[]>([]);
+  const todas = useMemo(() => juntarFazendas(fazendas, cadastradas), [fazendas, cadastradas]);
   // Um id por tentativa: tocar duas vezes ou repetir depois de uma falha nunca cria outra visita.
   const idVisita = useRef<string | null>(null);
+  // Ids da fazenda nova, guardados aqui (e não no formulário): cancelar e abrir de novo reaproveita a mesma tentativa,
+  // então uma fazenda já gravada (com a resposta perdida) nunca é cadastrada duas vezes.
+  const idsFazendaNova = useRef<{ fazenda: string; contato: string; visita: string } | null>(null);
 
   const termo = semAcento(busca.trim());
   const achadas = useMemo(() => {
     if (!termo) return [];
-    return fazendas.filter((f) =>
+    return todas.filter((f) =>
       semAcento([f.codigo, f.nome, f.responsavel, f.cidade, f.uf].filter(Boolean).join(" ")).includes(termo),
     );
-  }, [termo, fazendas]);
+  }, [termo, todas]);
 
   async function escolher(f: Fazenda) {
     idVisita.current = null;
@@ -102,7 +109,9 @@ export function Escolher({
       <FazendaNova
         edicaoId={edicaoId}
         tecnicoId={tecnicoId}
-        fazendas={fazendas}
+        fazendas={todas}
+        aoCadastrada={(f) => setCadastradas((atual) => juntarFazendas(atual, [f]))}
+        ids={idsFazendaNova}
         aoCancelar={() => setCadastrando(false)}
         aoUsarExistente={(f) => {
           setCadastrando(false);

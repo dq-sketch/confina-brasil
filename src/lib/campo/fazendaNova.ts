@@ -44,3 +44,9 @@ export function possiveisDuplicadas<T extends { nome: string }>(nome: string, ex
   if (!k) return [];
   return existentes.filter((e) => chave(e.nome) === k);
 }
+
+// Fazendas já carregadas + as cadastradas nesta sessão (a lista da página só é lida uma vez).
+export function juntarFazendas<T extends { id: string }>(base: T[], extras: T[]): T[] {
+  const ids = new Set(base.map((f) => f.id));
+  return [...base, ...extras.filter((f) => !ids.has(f.id))];
+}
