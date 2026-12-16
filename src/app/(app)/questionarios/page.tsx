@@ -7,6 +7,7 @@ import { CarregarModelo } from "./carregar-modelo";
 import { NovoQuestionario } from "./novo-questionario";
 import { AcoesVersao } from "./acoes-versao";
 import { AcoesQuestionario } from "./acoes-questionario";
+import { UsoNoCampo } from "./uso-no-campo";
 
 type Versao = {
   id: string;
@@ -20,6 +21,7 @@ type Linha = {
   nome: string;
   descricao: string | null;
   expedicao_id: string | null;
+  em_campo: boolean;
   versoes: Versao[];
 };
 
@@ -57,7 +59,7 @@ export default async function PaginaQuestionarios() {
   const { data, error: erroQuestionarios } = await supabase
     .from("questionarios")
     .select(
-      "id, nome, descricao, expedicao_id, versoes:questionario_versoes(id, numero, publicada, publicada_em, criado_em)",
+      "id, nome, descricao, expedicao_id, em_campo, versoes:questionario_versoes(id, numero, publicada, publicada_em, criado_em)",
     )
     .order("criado_em");
 
@@ -79,7 +81,7 @@ export default async function PaginaQuestionarios() {
           className="mt-6 rounded-xl bg-danger-soft px-4 py-3 text-base text-danger"
         >
           Não foi possível carregar os questionários. Confira se os SQL das Etapas 3 e 1
-          (0003 a 0005) foram executados no Supabase.
+          (0003 a 0007) foram executados no Supabase.
         </p>
       ) : (
         <>
@@ -107,6 +109,11 @@ export default async function PaginaQuestionarios() {
                       id={q.id}
                       nome={q.nome}
                       descricao={q.descricao}
+                      temPublicada={publicadas.length > 0}
+                    />
+                    <UsoNoCampo
+                      questionarioId={q.id}
+                      emCampo={q.em_campo}
                       temPublicada={publicadas.length > 0}
                     />
                     <ul className="mt-4 flex flex-col gap-2">
