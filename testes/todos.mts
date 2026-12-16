@@ -11,6 +11,8 @@ await import("./menu.mts");
 await import("./importacao-normalizar.mts");
 await import("./importacao-planilha.mts");
 await import("./importacao-xlsx-leve.mts");
+await import("./campo-regras.mts");
+await import("./campo-fazendanova.mts");
 await import("./importacao-montar.mts");
 await import("./importacao-previa.mts");
 await import("./importacao-repositorio.mts");
