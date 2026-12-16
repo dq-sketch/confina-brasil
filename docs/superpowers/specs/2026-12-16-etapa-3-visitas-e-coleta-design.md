@@ -27,7 +27,7 @@ Não objetivos (ficam para depois)
 
 Anti-objetivos (seria falha mesmo funcionando)
 - Dizer "salvo" quando o servidor não gravou; perder respostas digitadas por queda de sinal no meio do preenchimento.
-- Duplicar visita ou ficha por toque duplo ou reenvio; cadastrar a mesma fazenda duas vezes sem aviso.
+- Criar uma segunda visita para uma fazenda que já consta como visitada na edição; duplicar visita ou ficha por toque duplo ou reenvio; cadastrar a mesma fazenda duas vezes sem aviso.
 - Mudar uma ficha já concluída por engano; alterar respostas de uma versão quando o questionário é republicado.
 
 ## Restrições
@@ -106,10 +106,16 @@ fazer 4 gravações soltas, que poderiam deixar uma fazenda sem contato).
 - Fazenda nova entra com os campos antigos da propriedade e com contato principal (como a importação faz).
 - Excel por visita fica para a Etapa 4 (junto da camada de segurança do tablet).
 
-## Decisão aberta (do usuário)
-A planilha importada já marca **158 fazendas visitadas na Confina 2026** (visitas históricas). Se o técnico iniciar, na edição ativa Confina 2026, a visita de uma dessas
-fazendas, deve (a) avisar e **criar uma visita de campo nova** mesmo assim, ou (b) **ligar as fichas à visita histórica que já existe**, ou (c) bloquear?
-Plano padrão enquanto não houver resposta: **(a) avisar e permitir**, e a página da fazenda mostra as duas visitas.
+## Decisão do usuário: fazenda que já consta como visitada na edição
+Escolha do usuário: **(b) ligar as fichas à visita histórica que já existe**, em vez de criar outra. Consequências no desenho:
+- Ao escolher uma fazenda, se ela já tem **visita histórica na edição ativa** (ex.: as 158 da Confina 2026), a tela diz "Esta fazenda já consta como visitada em
+  Confina Brasil 2026 (planilha)" e o botão é **Preencher os questionários desta visita** (não "Iniciar visita nova").
+- Função `retomar_visita_historica(p_visita)` no `0007` (security definer, só usuário ativo): vale só para visita `historica`, **da edição que o campo usa**, sem técnico,
+  e a marca como `em_andamento`, `tecnico_id = auth.uid()`, `data_visita = hoje` (modalidade mantida). Uma visita já retomada por outro técnico é recusada com mensagem clara
+  ("já está sendo preenchida por Fulano"). O técnico não altera visita histórica de nenhum outro jeito.
+- Concluir a visita volta a `concluida`; ela continua sendo uma só visita (a contagem de visitas da expedição não muda) e passa a ter fichas de respostas.
+- Visita histórica "a confirmar" (sem edição) não entra nisso: a fazenda recebe uma visita de campo nova. Fazenda sem visita na edição: visita de campo nova, como antes.
+- Fica registrado na visita (origem continua `historica`) que há fichas de campo; a página da fazenda mostra a visita única com o selo "respondida na plataforma".
 
 ## O que fica para o construtor
 Nomes de arquivos e tabelas auxiliares, estilo das telas (seguir as telas de administração existentes e `CAMPO`), debounce exato do salvamento, textos de erro, ordem das
