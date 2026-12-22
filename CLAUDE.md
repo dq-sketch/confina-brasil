@@ -77,16 +77,24 @@ segurança da coleta. Nenhuma funcionalidade do documento é "extra": tudo é um
   e **rodar o roteiro** (`docs/superpowers/plans/2026-12-15-roteiro-de-teste-2.md`). A propriedade de teste que ele criou já foi apagada.
   Decisões: "CB & CC" na planilha = fazendas visitadas pelas duas expedições; anos até 2023 = Confina; 2024+ sem indicação = "a confirmar"
   (o admin resolve na tela); propriedades importadas têm `criado_por` = o admin que importou; importação é idempotente e nunca sobrescreve.
+- **Etapa 3 — visitas e coleta (com internet)** ✔ código pronto (`0007_visitas_e_respostas.sql`, testado em PostgreSQL real; área `/campo`); **falta o usuário
+  executar o `0007`** (query vazia, uma vez; conferir com `select proname from pg_proc where proname in ('cadastrar_propriedade_de_campo','retomar_visita_historica','edicao_de_campo');`
+  → 3 linhas), **marcar o questionário de verdade como "Usar no campo"** (Administração → Questionários) e rodar o roteiro
+  (`docs/superpowers/plans/2026-12-16-roteiro-de-teste-3.md`). Decisões: uma **ficha** (`respostas_visita`, JSON) por questionário da visita, com id criado no cliente;
+  a visita de campo vai para a edição de **maior ano entre as ativas**; só questionários com `em_campo` aparecem (começam todos desligados); fazenda que a planilha já marca
+  como visitada na edição é **retomada** (as fichas ligam à visita histórica, `retomar_visita_historica`), não duplicada; ficha concluída pode ser reaberta pelo técnico enquanto a visita
+  está em andamento; técnico lê só as fichas das próprias visitas; o cabeçalho do questionário Confina 2026 vem pré-preenchido pelos ids `id_*`; fazenda nova de campo = fazenda + contato principal numa operação só
+  (`cadastrar_propriedade_de_campo`). Próximo: Etapa 4 (offline e sincronização) e, depois, Excel por visita (tablet) e exportação/linha para a planilha de análises (Etapa 6; o usuário vai enviar o cabeçalho da planilha de análises).
 - Visão ampliada aprovada em 2026-12-15 (ver `docs/visao-da-plataforma.md`). Base histórica: planilha com 751 propriedades (IDs 1–761,
   próximo código 762); respostas de anos anteriores adiadas.
-- Pendente (ordem aprovada, cada etapa validada antes da próxima): ~~1 base nova do banco e menu novo~~ (feita) → ~~2 importação da base histórica~~ (código pronto, falta o usuário rodar `0006` e o roteiro) → **3 visitas e coleta** na área de campo
+- Pendente (ordem aprovada, cada etapa validada antes da próxima): ~~1 base nova do banco e menu novo~~ (feita) → ~~2 importação da base histórica~~ (código pronto, falta o usuário rodar `0006` e o roteiro) → ~~3 visitas e coleta~~ (código pronto, falta o usuário rodar `0007` e o roteiro)
   → **4 offline e sincronização** (teste em tablet real, modo avião) → **5 localização (links→coordenadas) e tela inicial com mapa**
   → **6 indicadores, análises e exportações** → **3b-2 editor de tabelas/regras** (quando for preciso criar os questionários do Circuito Cria
   e da Ordenha Brasil) → **publicação em produção** (domínio, Vercel e Supabase pagos, teste de campo) → SharePoint.
 
 ## Estrutura do código
 - `src/app/login` login; `src/app/(app)/` telas autenticadas (início, `propriedades`, `expedicoes` e `expedicoes/[slug]`, `administracao` (admin; leva a
-  `questionarios`, `usuarios`, `importar-base` e `visitas-a-confirmar`)); `src/proxy.ts` protege rotas. `src/app/(app)/cabecalho.tsx` + `menu.tsx` = cabeçalho e menu (item ativo por `src/lib/menu.ts`).
+  `questionarios`, `usuarios`, `importar-base` e `visitas-a-confirmar`), `campo` (área do técnico, fora do menu administrativo)); `src/proxy.ts` protege rotas. `src/app/(app)/cabecalho.tsx` + `menu.tsx` = cabeçalho e menu (item ativo por `src/lib/menu.ts`).
 - `src/lib/supabase/{client,server}.ts` acesso ao banco; `src/lib/perfil.ts` perfil logado.
 - `src/lib/questionario/` `tipos.ts` (modelo), `logica.ts` (condições, validação, somas), `modelo-confina-2026.ts` (questionário inicial).
 - `src/lib/questionario/edicao.ts` (funções puras do editor: ids, criar, mover, remover, dependências de regras, conferir para publicar, renumerar)
@@ -100,6 +108,10 @@ segurança da coleta. Nenhuma funcionalidade do documento é "extra": tudo é um
   visitas/contatos por linha), `previa.ts` (prévia, conflitos, lotes), `repositorio.ts` (chamadas `rpc` em lotes de 50). A gravação é só pelas funções
   `security definer` do `0006` (exigem `eh_admin()`); a linha da planilha fica inteira em `importacao_linhas` (só leitura).
 - Teste do SQL do `0006`: PostgreSQL local em `.superpowers/pg` (ignorado pelo git); dados pessoais reais **nunca** entram em testes, docs ou commits.
+- `src/lib/campo/` regras do campo em funções puras testadas com dados inventados: `regras.ts` (edição de campo, itens da visita, situação da fazenda na edição), `fazendaNova.ts`
+  (validação e duplicatas), `cabecalho.ts` (pré-preenchimento do cabeçalho do questionário), `salvamento.ts` (salvador que nunca diz "salvo" se falhou), `repositorio.ts` (acesso ao banco).
+  Telas em `src/app/(campo)/campo/` (layout próprio e leve; `[slug]` escolhe a fazenda, `visita/[id]` e `visita/[id]/[versaoId]` preenchem). `Preenchimento` tem modo teste (admin) e modo gravando (`gravacao`).
+- Datas de calendário (coluna `date`): `dataBrDeDia`/`hojeBr` em `src/lib/datas.ts` (nunca `dataBr` num "AAAA-MM-DD", que volta um dia por causa do fuso).
 - `src/components/campo.ts` (`CAMPO`, visual de campo compartilhado) e `src/components/confirmacao.tsx` (janela de confirmação).
 - `src/app/(app)/questionarios/[versaoId]/editar/` editor (admin; versão publicada redireciona para `/testar`).
 - `testes/` testes de lógica: `npm run testar`. Rode antes de enviar mudanças. Use também `npm run lint` e `npm run build`.

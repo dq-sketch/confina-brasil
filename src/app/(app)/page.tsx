@@ -27,6 +27,16 @@ export default async function Inicio() {
         </Link>
 
         <Link
+          href="/campo"
+          className="rounded-2xl border border-line border-t-4 border-t-scot-ouro bg-white p-6 hover:border-brand-600 hover:border-t-scot-ouro"
+        >
+          <h2 className="text-xl font-semibold">Coletar visita</h2>
+          <p className="mt-2 text-lg text-ink-soft">
+            Iniciar uma visita, preencher os questionários e concluir.
+          </p>
+        </Link>
+
+        <Link
           href="/expedicoes"
           className="rounded-2xl border border-line border-t-4 border-t-scot-ouro bg-white p-6 hover:border-brand-600 hover:border-t-scot-ouro"
         >

@@ -26,3 +26,16 @@ export function dataBr(valor: string | Date): string {
   );
   return `${day}/${month}/${year}`;
 }
+
+// Dia de calendário ("2026-12-16", como vem de uma coluna `date` do banco) -> "16/12/2026".
+// Sem passar por fuso: uma data sem hora não pode voltar um dia.
+export function dataBrDeDia(dia: string): string {
+  const [ano, mes, d] = dia.slice(0, 10).split("-");
+  return `${d}/${mes}/${ano}`;
+}
+
+// O dia de hoje em Brasília, "AAAA-MM-DD" (para gravar em colunas `date`).
+export function hojeBr(agora: Date = new Date()): string {
+  const { year, month, day } = partes(agora);
+  return `${year}-${month}-${day}`;
+}

@@ -199,3 +199,14 @@ export async function renomearQuestionario(
   if (error) throw error;
   exigirLinhas(data, 1, "Não foi possível renomear o questionário.");
 }
+
+// O administrador liga ou desliga o uso do questionário no campo (só o administrador altera, pela RLS).
+export async function definirEmCampo(sb: SupabaseClient, questionarioId: string, valor: boolean): Promise<void> {
+  const { data, error } = await sb
+    .from("questionarios")
+    .update({ em_campo: valor })
+    .eq("id", questionarioId)
+    .select("id");
+  if (error) throw error;
+  exigirLinhas(data, 1, "Não foi possível alterar o uso no campo.");
+}
