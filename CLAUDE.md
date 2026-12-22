@@ -61,25 +61,21 @@ segurança da coleta. Nenhuma funcionalidade do documento é "extra": tudo é um
 - Etapa antiga 2 (propriedades com localização, planilha geral, usuários com iniciais) ✔ (não confundir com a Etapa 2 da ordem nova, a importação)
 - Etapa 3a (modelo de perguntas, tela de preenchimento por seções, questionário Confina 2026 com 85 perguntas, só teste/admin) ✔
 - Etapa 3b-1 (editor administrativo: textos, ordem, obrigatórias, alternativas, adicionar/remover perguntas e seções, criar questionário
-  do zero ou copiando outro, nova versão, publicar) ✔ — código pronto; **falta o usuário aplicar `0004` e rodar o roteiro de teste**
+  do zero ou copiando outro, nova versão, publicar) ✔ — código pronto; **falta o usuário rodar o roteiro de teste** (`0004` já aplicado)
   (`docs/superpowers/plans/2026-12-15-roteiro-de-teste-3b1.md`).
-- SQL aplicado no Supabase: `0001_base.sql`, `0002_iniciais.sql`, `0003_questionarios.sql`.
-  `0004_proteger_versoes_publicadas.sql` (impede excluir versão publicada): o usuário informou que já executou (confirmar com `select tgname from pg_trigger where tgname = 'versao_publicada_nao_exclui';`).
-  `0005_expedicoes_visitas_contatos.sql` (Etapa 1a: expedições, edições, visitas, contatos com ordem e histórico, responsável pelo
-  relacionamento, colunas novas em propriedades): o usuário informou que já executou. Testado em PostgreSQL real com RLS.
-  Decisão: **todos os usuários acessam todas as expedições** (sem restrição por expedição).
+- SQL aplicado no Supabase (conferido por consultas em 2026-12-22): `0001` a `0007`. **Falta o usuário executar o `0008_proteger_visitas.sql`** (query vazia, uma vez;
+  conferir com `select tgname from pg_trigger where tgname = 'visitas_protege_campos';` → 1 linha). Decisão: **todos os usuários acessam todas as expedições**.
 - Etapa 1a (base do banco, `0005`) ✔ · Etapa 1b (identidade visual Scot, menu novo Início · Propriedades · Expedições · Administração, páginas
   de expedições, questionário ligado a uma expedição) ✔ — código pronto; **falta o usuário rodar o roteiro**
   (`docs/superpowers/plans/2026-12-15-roteiro-de-teste-1b.md`) e conferir o ícone no tablet.
-- **Etapa 2 da ordem nova — importação da base histórica** ✔ código pronto (`0006_importacao_historica.sql`, testado em PostgreSQL real; telas
-  `administracao/importar-base` e `administracao/visitas-a-confirmar`); **falta o usuário executar o `0006`** (query vazia, uma vez; conferir com
-  `select proname from pg_proc where proname in ('importar_lote_historico','situacao_dos_codigos','resolver_visita_a_confirmar');` → 3 linhas)
-  e **rodar o roteiro** (`docs/superpowers/plans/2026-12-15-roteiro-de-teste-2.md`). A propriedade de teste que ele criou já foi apagada.
+- **Etapa 2 da ordem nova — importação da base histórica** ✔ (`0006` aplicado e base importada: 751 propriedades, códigos até 761, sequência em 761; telas
+  `administracao/importar-base` e `administracao/visitas-a-confirmar`). O usuário vem resolvendo as visitas "a confirmar" (restavam 14 em 2026-12-22; **conferir que
+  nenhuma é de 2026** antes de coletar, para não duplicar visita). O usuário guarda planilha própria dos contatos como cópia de segurança.
   Decisões: "CB & CC" na planilha = fazendas visitadas pelas duas expedições; anos até 2023 = Confina; 2024+ sem indicação = "a confirmar"
   (o admin resolve na tela); propriedades importadas têm `criado_por` = o admin que importou; importação é idempotente e nunca sobrescreve.
-- **Etapa 3 — visitas e coleta (com internet)** ✔ código pronto (`0007_visitas_e_respostas.sql`, testado em PostgreSQL real; área `/campo`); **falta o usuário
-  executar o `0007`** (query vazia, uma vez; conferir com `select proname from pg_proc where proname in ('cadastrar_propriedade_de_campo','retomar_visita_historica','edicao_de_campo');`
-  → 3 linhas), **marcar o questionário de verdade como "Usar no campo"** (Administração → Questionários) e rodar o roteiro
+- **Etapa 3 — visitas e coleta (com internet)**: código pronto e `0007` aplicado (área `/campo`). **NÃO está pronta para uso real** até o usuário executar o `0008`
+  (fecha a brecha do `0005` pela qual o técnico trocava fazenda/edição da própria visita), **marcar o questionário de verdade como "Usar no campo"**
+  (Administração → Questionários) e rodar o roteiro
   (`docs/superpowers/plans/2026-12-16-roteiro-de-teste-3.md`). Decisões: uma **ficha** (`respostas_visita`, JSON) por questionário da visita, com id criado no cliente;
   a visita de campo vai para a edição de **maior ano entre as ativas**; só questionários com `em_campo` aparecem (começam todos desligados); fazenda que a planilha já marca
   como visitada na edição é **retomada** (as fichas ligam à visita histórica, `retomar_visita_historica`), não duplicada; ficha concluída pode ser reaberta pelo técnico enquanto a visita
@@ -87,7 +83,7 @@ segurança da coleta. Nenhuma funcionalidade do documento é "extra": tudo é um
   (`cadastrar_propriedade_de_campo`). Próximo: Etapa 4 (offline e sincronização) e, depois, Excel por visita (tablet) e exportação/linha para a planilha de análises (Etapa 6; o usuário vai enviar o cabeçalho da planilha de análises).
 - Visão ampliada aprovada em 2026-12-15 (ver `docs/visao-da-plataforma.md`). Base histórica: planilha com 751 propriedades (IDs 1–761,
   próximo código 762); respostas de anos anteriores adiadas.
-- Pendente (ordem aprovada, cada etapa validada antes da próxima): ~~1 base nova do banco e menu novo~~ (feita) → ~~2 importação da base histórica~~ (código pronto, falta o usuário rodar `0006` e o roteiro) → ~~3 visitas e coleta~~ (código pronto, falta o usuário rodar `0007` e o roteiro)
+- Pendente (ordem aprovada, cada etapa validada antes da próxima): ~~1 base nova do banco e menu novo~~ (feita) → ~~2 importação da base histórica~~ (feita) → ~~3 visitas e coleta~~ (código pronto, falta o usuário rodar `0008` e o roteiro)
   → **4 offline e sincronização** (teste em tablet real, modo avião) → **5 localização (links→coordenadas) e tela inicial com mapa**
   → **6 indicadores, análises e exportações** → **3b-2 editor de tabelas/regras** (quando for preciso criar os questionários do Circuito Cria
   e da Ordenha Brasil) → **publicação em produção** (domínio, Vercel e Supabase pagos, teste de campo) → SharePoint.
@@ -108,6 +104,9 @@ segurança da coleta. Nenhuma funcionalidade do documento é "extra": tudo é um
   visitas/contatos por linha), `previa.ts` (prévia, conflitos, lotes), `repositorio.ts` (chamadas `rpc` em lotes de 50). A gravação é só pelas funções
   `security definer` do `0006` (exigem `eh_admin()`); a linha da planilha fica inteira em `importacao_linhas` (só leitura).
 - Teste do SQL do `0006`: PostgreSQL local em `.superpowers/pg` (ignorado pelo git); dados pessoais reais **nunca** entram em testes, docs ou commits.
+- `0008`: gatilho `visitas_protege_campos` (quem não é admin não troca fazenda/edição/ano/origem/modalidade de visita e só cria visita em andamento na edição em
+  coleta). **Etapa 4 (offline):** uma visita criada offline e sincronizada depois de aberta a edição seguinte, ou já concluída, será recusada — rever essa regra.
+  Os testes de SQL locais (`.superpowers/pg`) não vão para o GitHub.
 - `src/lib/campo/` regras do campo em funções puras testadas com dados inventados: `regras.ts` (edição de campo, itens da visita, situação da fazenda na edição), `fazendaNova.ts`
   (validação e duplicatas), `cabecalho.ts` (pré-preenchimento do cabeçalho do questionário), `salvamento.ts` (salvador que nunca diz "salvo" se falhou), `repositorio.ts` (acesso ao banco).
   Telas em `src/app/(campo)/campo/` (layout próprio e leve; `[slug]` escolhe a fazenda, `visita/[id]` e `visita/[id]/[versaoId]` preenchem). `Preenchimento` tem modo teste (admin) e modo gravando (`gravacao`).
