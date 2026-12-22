@@ -126,9 +126,19 @@ export default async function PaginaExpedicao({
       <section>
         <h2 className="text-xl font-semibold">Em construção</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {ATALHOS.map((t) => (
-            <AtalhoEmBreve key={t} titulo={t} />
-          ))}
+          {ATALHOS.map((t) =>
+            t === "Coletar" ? (
+              <Link
+                key={t}
+                href="/campo"
+                className="flex min-h-14 items-center rounded-xl border border-line bg-white px-5 py-3 text-lg font-semibold hover:border-brand-600"
+              >
+                Coletar
+              </Link>
+            ) : (
+              <AtalhoEmBreve key={t} titulo={t} />
+            ),
+          )}
         </div>
       </section>
     </div>

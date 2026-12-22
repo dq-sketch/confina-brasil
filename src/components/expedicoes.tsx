@@ -27,14 +27,16 @@ function Logo({ marca, altura }: { marca: MarcaExpedicao; altura: string }) {
 export function CartaoExpedicao({
   marca,
   resumo,
+  href,
 }: {
   marca: MarcaExpedicao;
   resumo: string;
+  href?: string; // padrão: a página da expedição; o campo aponta para a coleta
 }) {
   return (
     <div data-expedicao={marca.slug}>
       <Link
-        href={`/expedicoes/${marca.slug}`}
+        href={href ?? `/expedicoes/${marca.slug}`}
         className="flex h-full flex-col gap-4 rounded-2xl border border-line border-t-8 border-t-exp-forte bg-white p-6 hover:border-brand-600 hover:border-t-exp-forte"
       >
         {marca.logo && (

@@ -165,3 +165,8 @@ expedição) entregues; ver `CLAUDE.md` → Estado atual.
 
 Atualização 2026-12-15 (2): Etapa 2 (importação da base histórica) com código pronto: `supabase/migrations/0006_importacao_historica.sql` e telas de
 administração "Importar base histórica" e "Visitas a confirmar". Falta o usuário executar o `0006` e rodar o roteiro de teste da Etapa 2.
+
+Atualização 2026-12-16: Etapa 3 (visitas e coleta, com internet) com código pronto: `supabase/migrations/0007_visitas_e_respostas.sql` e a área `/campo`
+(escolher fazenda ou cadastrar fazenda nova, iniciar ou retomar a visita, preencher e concluir questionários, respostas gravadas por ficha). Falta o usuário executar o `0007` e rodar o roteiro de teste da Etapa 3.
+
+Atualização 2026-12-22: `0006` e `0007` aplicados e base importada. Criado o `0008` (proteção das visitas contra alteração por quem não é admin), ainda a executar; a Etapa 3 só vai para uso real depois dele e do roteiro de teste.
